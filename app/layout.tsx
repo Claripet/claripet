@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     template: "%s | ClariPet",
   },
   // Indonesian, matching <html lang="id"> and the market the store actually
-  // ships to (IDR pricing, Midtrans, RajaOngkir). Kept under ~160 chars so
+  // ships to (IDR pricing, Midtrans, Biteship). Kept under ~160 chars so
   // Google renders it whole instead of truncating mid-sentence.
   description:
     "Toko online produk perawatan hewan peliharaan premium untuk anjing & kucing — parfum, shampoo, perawatan kulit & bulu, dan penghilang bau. Aman & dibuat di Indonesia.",
@@ -113,7 +113,7 @@ export default function RootLayout({
 }) {
   return (
     // "id", not "en": prices are IDR, checkout is Midtrans, shipping is
-    // RajaOngkir, and the legal pages and most product copy are Indonesian.
+    // Biteship, and the legal pages and most product copy are Indonesian.
     // Declaring "en" over Indonesian body copy told Google to rank the site for
     // the wrong market. Individual English articles still rank on their own
     // content — Google reads the page, not just this attribute.

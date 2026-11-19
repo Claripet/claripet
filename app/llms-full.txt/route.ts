@@ -56,7 +56,7 @@ ${faqsText}
 ---
 
 ## Customer Service & Order Logistics
-- Shipping coverage: Nationwide delivery across Indonesia via RajaOngkir integrated couriers.
+- Shipping coverage: Nationwide delivery across Indonesia via Biteship-integrated couriers (JNE, J&T Express, SiCepat).
 - Payment Methods: Bank transfer (virtual account) and e-wallets, processed by the Midtrans payment gateway.
 - Return Policy Details: ${SITE_URL}/returns
 - Shipping Protocol: ${SITE_URL}/shipping

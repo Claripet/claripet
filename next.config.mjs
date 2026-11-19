@@ -48,7 +48,7 @@ const securityHeaders = [
   // - Midtrans Snap loads a script from app.sandbox.midtrans.com (test) /
   //   app.midtrans.com (production) and POSTs to those origins
   // - Google Identity Services (GSI) for Google Sign-In button and One Tap
-  // - RajaOngkir API calls are server-side only (not listed here)
+  // - Biteship API calls are server-side only (not listed here)
   {
     key: "Content-Security-Policy",
     value: [
@@ -59,7 +59,7 @@ const securityHeaders = [
       // Styles: own origin + inline styles (Tailwind generates inline styles in some cases) + Google GSI styles
       "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
       // Images: own origin + Supabase storage + Midtrans QR + Google avatars
-      "img-src 'self' data: https://*.supabase.co https://api.sandbox.midtrans.com https://api.midtrans.com https://*.googleusercontent.com https://lh3.googleusercontent.com",
+      "img-src 'self' data: https://*.supabase.co https://api.sandbox.midtrans.com https://api.midtrans.com https://*.googleusercontent.com https://lh3.googleusercontent.com https://tile.openstreetmap.org",
       // Fonts: own origin + Google fonts
       "font-src 'self' https://fonts.gstatic.com",
       // XHR/fetch: own origin + Supabase REST/Auth/Realtime + Midtrans + Google

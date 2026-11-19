@@ -3247,6 +3247,405 @@ a.quiz-rec-name:hover {
 }
 
 /* ===========================================================
+   KECAMATAN PICKER (components/shipping/AreaPicker.tsx)
+   =========================================================== */
+.dp {
+  position: relative;
+}
+
+.dp-input-wrap {
+  position: relative;
+}
+
+/* Base look for forms whose own input styles are scoped (styled-jsx) and so
+   never reach this component. Checkout's global .field styles load later and
+   take over there. */
+.dp-input-wrap input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 36px 10px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface);
+  outline: none;
+}
+
+.dp-input-wrap input:focus {
+  border-color: var(--sky);
+  box-shadow: 0 0 0 3px var(--sky-50);
+}
+
+.dp-input-wrap .dp-spin {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  margin-top: -8px;
+  color: var(--text-faint);
+  animation: cm-spin .8s linear infinite;
+}
+
+.dp-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.dp-list {
+  position: absolute;
+  z-index: 50;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  max-height: 260px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  box-shadow: var(--shadow-pop);
+}
+
+.dp-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.dp-option svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--text-faint);
+}
+
+.dp-option.active {
+  background: var(--sky-50);
+  color: var(--navy);
+}
+
+.dp-empty {
+  padding: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-soft);
+}
+
+.dp-error {
+  color: #b42318;
+}
+
+.dp-selected {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 8px 8px 8px 12px;
+  border: 1.5px solid var(--sage);
+  border-radius: 10px;
+  background: var(--sage-50);
+  color: var(--navy);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.dp-selected svg {
+  flex-shrink: 0;
+  color: #2f6b45;
+}
+
+.dp-selected-label {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.4;
+}
+
+.dp-change {
+  flex-shrink: 0;
+  border: 0;
+  background: var(--surface);
+  color: var(--navy);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+
+.dp-change:hover {
+  background: var(--mist);
+}
+
+/* ===========================================================
+   MAP PIN (components/shipping/LocationPicker.tsx)
+   =========================================================== */
+.lp {
+  display: grid;
+  gap: 8px;
+}
+
+.lp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--navy);
+  background: var(--navy);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.lp-btn:disabled {
+  opacity: .7;
+  cursor: progress;
+}
+
+.lp-btn-ghost {
+  background: var(--surface);
+  color: var(--navy);
+  border-color: var(--line);
+}
+
+.lp-map {
+  height: 240px;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  z-index: 0;
+  background: var(--mist);
+}
+
+.lp-status {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.lp-status.set {
+  color: #2f6b45;
+  font-weight: 600;
+}
+
+.lp-error {
+  font-size: 12px;
+  font-weight: 600;
+  color: #b42318;
+}
+
+/* Teardrop pin drawn in CSS so no marker image has to be fetched. */
+.lp-pin span {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50% 50% 50% 0;
+  background: #f05a28;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .3);
+  transform: rotate(-45deg);
+  box-sizing: border-box;
+}
+
+/* ===========================================================
+   ADMIN — Biteship shipment panel
+   =========================================================== */
+.shp-panel {
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.shp-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.shp-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.shp-panel-title .os-action-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+}
+
+.shp-panel p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-soft);
+}
+
+.shp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px 20px;
+}
+
+.shp-field dt {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-faint);
+  margin-bottom: 3px;
+}
+
+.shp-field dd {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+  word-break: break-word;
+}
+
+.shp-field dd.waiting {
+  color: #a15c07;
+  font-weight: 600;
+}
+
+.shp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--sage-50);
+  color: #2f6b45;
+}
+
+.shp-chip.warn {
+  background: var(--cream-50);
+  color: #a15c07;
+}
+
+.shp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.shp-schedules {
+  display: grid;
+  gap: 8px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.shp-schedule {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r-sm);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+  cursor: pointer;
+  background: var(--surface);
+}
+
+.shp-schedule:has(input:checked) {
+  border-color: var(--navy);
+  background: var(--sky-50);
+}
+
+.shp-schedule:has(input:disabled) {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.shp-schedule small {
+  margin-left: auto;
+  font-weight: 500;
+  color: var(--text-soft);
+}
+
+.shp-dims {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.shp-dims label,
+.shp-check {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-soft);
+}
+
+.shp-dims input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--navy);
+}
+
+.shp-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.shp-check input {
+  margin-top: 3px;
+}
+
+.shp-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--navy);
+  margin-bottom: 6px;
+}
+
+/* ===========================================================
    ADMIN — order status panel
    =========================================================== */
 .os-track {

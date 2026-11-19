@@ -37,6 +37,7 @@ export const STATUS_LABELS_ID: Record<OrderStatus, string> = {
 export const COURIER_NAMES: Record<string, string> = {
   jne: "JNE",
   jnt: "J&T Express",
+  grab: "GrabExpress",
   sicepat: "SiCepat",
 };
 

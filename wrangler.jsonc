@@ -28,14 +28,21 @@
 	// Non-secret runtime config. These are read via process.env inside the
 	// Worker, where .env.local does not exist — anything the server reads at
 	// request time must be a var or a secret, or it is simply undefined.
-	// RAJAONGKIR_ORIGIN_ID is a public RajaOngkir district ID (Jakarta), not a
-	// credential, so it lives here rather than in `wrangler secret`.
+	// Biteship (lib/biteship.ts): the origin area ID, map pin and pickup address
+	// are not credentials, so they live here (sender name and phone come from
+	// lib/store.ts). BITESHIP_API_KEY and
+	// BITESHIP_WEBHOOK_TOKEN are secrets: `wrangler secret put <NAME>`.
+	// Fill the empty values before deploying; until then shipping quotes fail
+	// with a message naming the missing variable.
 	// Google sign-in deliberately has no client id here. It runs as a plain
 	// OAuth popup through Supabase, so the browser never sees the client id —
 	// Google talks to Supabase's /auth/v1/callback, and the id and secret live
 	// only in the Supabase dashboard's Google provider settings.
 	"vars": {
-		"RAJAONGKIR_ORIGIN_ID": "17547"
+		"BITESHIP_ORIGIN_AREA_ID": "",
+		"BITESHIP_ORIGIN_LATITUDE": "",
+		"BITESHIP_ORIGIN_LONGITUDE": "",
+		"BITESHIP_SENDER_ADDRESS": ""
 	},
 	"images": {
 		// Enable Next.js Image Optimization via Cloudflare's built-in binding

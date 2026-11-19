@@ -20,6 +20,11 @@ export const createOrderSchema = z.object({
       city: z.string().min(1).max(100),
       province: z.string().min(1).max(100),
       postal_code: z.string().min(4).max(10),
+      area_name: z.string().trim().min(1, "Pilih kecamatan").max(200),
+      area_id: z.string().trim().regex(/^[A-Z0-9]{6,64}$/, "Pilih kecamatan"),
+      // Pinned map location; required only for instant couriers (Grab).
+      latitude: z.number().min(-11.5).max(6.5).optional(),
+      longitude: z.number().min(94).max(141.5).optional(),
     })
     .optional(),
   notes: z.string().trim().max(500).optional(),

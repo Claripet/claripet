@@ -13,7 +13,7 @@ export const GET = withErrorHandling(async () => {
 
   const { data, error: dbError } = await supabase
     .from("addresses")
-    .select("id, label, full_name, phone, street, city, province, postal_code, is_default")
+    .select("id, label, full_name, phone, street, city, province, postal_code, area_name, area_id, is_default")
     .eq("user_id", user.id)
     .order("is_default", { ascending: false })
     .order("created_at", { ascending: false });

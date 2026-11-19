@@ -9,6 +9,15 @@ import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
 import { ADMIN_TRANSITIONS, STATUS_LABELS_ID, TRACKING_EDITABLE, courierName } from "@/lib/orderStatus";
 import type { OrderStatus } from "@/lib/validators/order";
+import { PROBLEM_STATUSES, biteshipStatusLabel } from "@/lib/biteshipStatus";
+
+type ShipMode = "now" | "scheduled" | "drop_off";
+
+/** Tomorrow in WIB as YYYY-MM-DD — the default scheduled pickup date. */
+function tomorrowWib() {
+  const d = new Date(Date.now() + 7 * 3600 * 1000 + 24 * 3600 * 1000);
+  return d.toISOString().slice(0, 10);
+}
 
 /** The happy path, in order. Cancelled sits outside it. */
 const FLOW: OrderStatus[] = ["pending", "paid", "processing", "shipped", "delivered"];
@@ -83,6 +92,12 @@ export default function AdminOrderDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [pendingStatus, setPendingStatus] = useState<OrderStatus | null>(null);
   const { showToastMsg } = useCart();
+  const [shipConfig, setShipConfig] = useState<{ configured: boolean; testMode: boolean } | null>(null);
+  const [shipDialog, setShipDialog] = useState(false);
+  const [shipMode, setShipMode] = useState<ShipMode>("now");
+  const [shipDate, setShipDate] = useState(tomorrowWib);
+  const [shipTime, setShipTime] = useState("10:00");
+  const [shipBusy, setShipBusy] = useState<"sync" | "label" | null>(null);
 
   const fetchOrder = useCallback(() => {
     return fetch(`/api/admin/orders/${id}`)
@@ -99,6 +114,70 @@ export default function AdminOrderDetailPage() {
   useEffect(() => {
     void fetchOrder();
   }, [fetchOrder]);
+
+  useEffect(() => {
+    fetch(`/api/admin/orders/${id}/shipment`)
+      .then((r) => r.json())
+      .then((json) => json.success && setShipConfig(json.data))
+      .catch(() => setShipConfig(null));
+  }, [id]);
+
+  /** POST an action to the shipment route; returns the response data or null. */
+  const shipmentAction = async (body: Record<string, unknown>) => {
+    try {
+      const res = await fetch(`/api/admin/orders/${id}/shipment`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = await res.json().catch(() => null);
+      if (!json?.success) {
+        const msg = json?.error ?? "Permintaan ke Biteship gagal.";
+        setError(msg);
+        showToastMsg(msg, "error");
+        return null;
+      }
+      setError(null);
+      return json.data;
+    } catch {
+      const msg = "Koneksi terputus. Periksa internet lalu coba lagi.";
+      setError(msg);
+      showToastMsg(msg, "error");
+      return null;
+    }
+  };
+
+  const createShipment = async () => {
+    const data = await shipmentAction({
+      action: "create",
+      mode: shipMode,
+      ...(shipMode === "scheduled" ? { date: shipDate, time: shipTime } : {}),
+    });
+    setShipDialog(false);
+    if (data) {
+      showToastMsg(data.tracking_number ? `Pengiriman dibuat. Resi: ${data.tracking_number}` : "Pengiriman dibuat di Biteship.");
+    }
+    await fetchOrder();
+  };
+
+  const syncShipment = async () => {
+    setShipBusy("sync");
+    const data = await shipmentAction({ action: "sync" });
+    if (data) showToastMsg("Status pengiriman diperbarui.");
+    setShipBusy(null);
+    await fetchOrder();
+  };
+
+  const openLabel = async () => {
+    // Open the tab inside the click so popup blockers allow it, then point it
+    // at the PDF once Biteship returns the URL.
+    const tab = window.open("", "_blank");
+    setShipBusy("label");
+    const data = await shipmentAction({ action: "label" });
+    setShipBusy(null);
+    if (data?.url && tab) tab.location.href = data.url;
+    else tab?.close();
+  };
 
   const patch = async (body: Record<string, unknown>, success: string) => {
     setUpdating(true);
@@ -157,6 +236,12 @@ export default function AdminOrderDetailPage() {
   const hasResi = Boolean(resi.trim() || order.tracking_number);
   const currentIndex = FLOW.indexOf(status);
   const pendingAction = pendingStatus ? ACTIONS[pendingStatus] : null;
+  const hasShipment = Boolean(order.biteship_order_id);
+  const canCreateShipment = !hasShipment && (status === "paid" || status === "processing");
+  const showShipmentPanel = hasShipment || canCreateShipment;
+  const shipmentProblem = PROBLEM_STATUSES.has(String(order.biteship_status ?? "").toLowerCase());
+  // Grab is dispatched to coordinates right away: no schedule, no drop-off.
+  const instantCourier = order.courier_code === "grab";
 
   return (
     <div>
@@ -201,6 +286,7 @@ export default function AdminOrderDetailPage() {
               <div>{addr.phone}</div>
               <div>{addr.street}</div>
               <div>{addr.city}, {addr.province} {addr.postal_code}</div>
+              {addr.area_name && <div>Area: {addr.area_name}</div>}
             </div>
           </div>
           <div>
@@ -263,11 +349,100 @@ export default function AdminOrderDetailPage() {
           </div>
         </div>
 
-        {resiEditable && (
+        {showShipmentPanel && (
+          <div style={{ borderTop: "1px solid var(--line)", paddingTop: 20, marginBottom: 20 }}>
+            <div className="shp-panel">
+              <div className="shp-panel-head">
+                <div className="shp-panel-title">
+                  <span className="os-action-icon"><Icon name="truck" size={18} /></span>
+                  Pengiriman Biteship
+                </div>
+                {shipConfig?.testMode && <span className="shp-chip warn">Mode Testing</span>}
+              </div>
+
+              {hasShipment ? (
+                <>
+                  <dl className="shp-grid" style={{ margin: 0 }}>
+                    <div className="shp-field">
+                      <dt>Status kurir</dt>
+                      <dd>
+                        <span className={`shp-chip${shipmentProblem ? " warn" : ""}`}>
+                          {biteshipStatusLabel(order.biteship_status)}
+                        </span>
+                      </dd>
+                    </div>
+                    <div className="shp-field">
+                      <dt>Nomor resi</dt>
+                      <dd className={order.tracking_number ? "" : "waiting"}>
+                        {order.tracking_number ?? "Menunggu resi dari kurir"}
+                      </dd>
+                    </div>
+                    <div className="shp-field">
+                      <dt>ID Biteship</dt>
+                      <dd>{order.biteship_order_id}</dd>
+                    </div>
+                    <div className="shp-field">
+                      <dt>Terakhir diperbarui</dt>
+                      <dd>{order.biteship_synced_at ? new Date(order.biteship_synced_at).toLocaleString("id-ID") : "-"}</dd>
+                    </div>
+                  </dl>
+                  {shipmentProblem && (
+                    <div className="cm-note cm-note-danger">
+                      <Icon name="alert-triangle" size={16} />
+                      <span>Ada masalah di pengiriman ini. Cek detailnya di dashboard Biteship.</span>
+                    </div>
+                  )}
+                  <div className="shp-actions">
+                    <button className="btn btn-ghost btn-sm" onClick={syncShipment} disabled={shipBusy !== null}>
+                      <Icon name={shipBusy === "sync" ? "loader" : "clock"} size={16} className={shipBusy === "sync" ? "cm-spin" : undefined} />
+                      Sinkronkan status
+                    </button>
+                    <button className="btn btn-ghost btn-sm" onClick={openLabel} disabled={shipBusy !== null}>
+                      <Icon name={shipBusy === "label" ? "loader" : "printer"} size={16} className={shipBusy === "label" ? "cm-spin" : undefined} />
+                      Label Biteship
+                    </button>
+                  </div>
+                </>
+              ) : !shipConfig?.configured ? (
+                <p>
+                  Biteship belum dikonfigurasi di server (BITESHIP_API_KEY kosong). Sampai itu diisi, kirim manual lalu isi
+                  nomor resi di bawah.
+                </p>
+              ) : !addr.area_id ? (
+                <p>
+                  Pesanan ini dibuat sebelum ada pilihan kecamatan, jadi tidak bisa dikirim lewat Biteship. Kirim manual lalu
+                  isi nomor resi di bawah.
+                </p>
+              ) : (
+                <>
+                  <p>
+                    Buat pengiriman {courierName(order.courier_code)} {(order.courier_service ?? "").toUpperCase()} di
+                    Biteship. Nomor resi langsung keluar dan otomatis tersimpan di pesanan ini.
+                  </p>
+                  <div className="shp-actions">
+                    <button
+                      className="btn btn-primary btn-sm"
+                      onClick={() => {
+                        if (instantCourier) setShipMode("now");
+                        setShipDialog(true);
+                      }}
+                      disabled={updating}
+                    >
+                      <Icon name="truck" size={16} /> Buat Pengiriman
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {resiEditable && !hasShipment && (
           <div style={{ borderTop: "1px solid var(--line)", paddingTop: 20, marginBottom: 20 }}>
             <h4 style={{ fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Nomor Resi</h4>
             <p style={{ fontSize: 13, color: "var(--text-soft)", margin: "0 0 10px" }}>
-              Isi setelah paket diserahkan ke {courierName(order.courier_code)}. Wajib diisi sebelum status diubah ke shipped.
+              Untuk pengiriman manual: isi setelah paket diserahkan ke {courierName(order.courier_code)}. Wajib diisi sebelum
+              status diubah ke Dikirim.
             </p>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <input
@@ -384,6 +559,12 @@ export default function AdminOrderDetailPage() {
             <div><dt>No. resi</dt><dd>{(resi.trim() || order.tracking_number || "").toUpperCase()}</dd></div>
           </dl>
         )}
+        {pendingStatus === "cancelled" && hasShipment && (
+          <div className="cm-note">
+            <Icon name="truck" size={16} />
+            <span>Pengiriman di Biteship juga akan dibatalkan, selama kurir belum menjemput paketnya.</span>
+          </div>
+        )}
         {pendingStatus === "cancelled" && status !== "pending" && (
           <div className="cm-note cm-note-danger">
             <Icon name="alert-triangle" size={16} />
@@ -391,6 +572,56 @@ export default function AdminOrderDetailPage() {
               Pelanggan sudah membayar. Dana <strong>tidak</strong> dikembalikan otomatis, jadi lakukan refund
               lewat dashboard Midtrans.
             </span>
+          </div>
+        )}
+      </ConfirmModal>
+
+      <ConfirmModal
+        isOpen={shipDialog}
+        title="Buat pengiriman di Biteship?"
+        message={`Kurir ${courierName(order.courier_code)} ${(order.courier_service ?? "").toUpperCase()} ke ${addr.full_name ?? "pelanggan"}. Pastikan paket sudah siap.`}
+        confirmText="Buat pengiriman"
+        cancelText="Kembali"
+        icon="truck"
+        onConfirm={createShipment}
+        onCancel={() => setShipDialog(false)}
+      >
+        <div className="shp-label">Cara serah terima</div>
+        <div className="shp-schedules" role="radiogroup" aria-label="Cara serah terima">
+          {([
+            ["now", "Jemput sekarang", "Kurir datang secepatnya"],
+            ["scheduled", "Jadwalkan jemput", "Pilih tanggal dan jam"],
+            ["drop_off", "Antar ke agen", "Paket kamu bawa sendiri ke agen kurir"],
+          ] as const).filter(([value]) => !instantCourier || value === "now").map(([value, title, hint]) => (
+            <label key={value} className="shp-schedule">
+              <input type="radio" name="ship-mode" checked={shipMode === value} onChange={() => setShipMode(value)} />
+              {title}
+              <small>{hint}</small>
+            </label>
+          ))}
+        </div>
+        {instantCourier && (
+          <div className="cm-note">
+            <Icon name="truck" size={16} />
+            <span>Kurir instan langsung dicarikan begitu pengiriman dibuat. Pastikan paket sudah siap diambil.</span>
+          </div>
+        )}
+        {shipMode === "scheduled" && !instantCourier && (
+          <div className="shp-dims" style={{ gridTemplateColumns: "1fr 1fr" }}>
+            <label>
+              Tanggal
+              <input type="date" value={shipDate} onChange={(e) => setShipDate(e.target.value)} />
+            </label>
+            <label>
+              Jam
+              <input type="time" value={shipTime} onChange={(e) => setShipTime(e.target.value)} />
+            </label>
+          </div>
+        )}
+        {shipConfig?.testMode && (
+          <div className="cm-note">
+            <Icon name="alert-circle" size={16} />
+            <span>Mode Testing: pengiriman hanya simulasi, kurir tidak akan datang.</span>
           </div>
         )}
       </ConfirmModal>

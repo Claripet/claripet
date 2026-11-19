@@ -60,19 +60,22 @@ export const POST = withErrorHandling(async (req: Request) => {
   const supabase = await createClient();
 
   // Resolve shipping address
-  let shippingAddress: Record<string, string>;
+  let shippingAddress: Record<string, string | number>;
 
   if (input.shipping_address) {
     shippingAddress = input.shipping_address;
   } else if (input.shipping_address_id) {
     const { data: addr } = await supabase
       .from("addresses")
-      .select("full_name, phone, street, city, province, postal_code")
+      .select("full_name, phone, street, city, province, postal_code, area_name, area_id")
       .eq("id", input.shipping_address_id)
       .eq("user_id", user.id)
       .single();
 
     if (!addr) return error("Address not found", 404);
+    if (!addr.area_name || !addr.area_id) {
+      return error("Lengkapi kecamatan untuk alamat ini dulu.", 400);
+    }
     shippingAddress = addr;
   } else {
     return error("Shipping address is required", 400);
@@ -90,8 +93,11 @@ export const POST = withErrorHandling(async (req: Request) => {
   let shippingQuote;
   try {
     shippingQuote = await calculateShippingQuote({
-      province: shippingAddress.province,
-      city: shippingAddress.city,
+      areaId: String(shippingAddress.area_id),
+      coordinate:
+        typeof shippingAddress.latitude === "number" && typeof shippingAddress.longitude === "number"
+          ? { latitude: shippingAddress.latitude, longitude: shippingAddress.longitude }
+          : null,
       subtotal: totals.subtotal,
       weightGrams: totals.weightGrams,
       courierCode: input.courier_code,

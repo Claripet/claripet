@@ -10,6 +10,8 @@ export const shippingAddressSchema = z.object({
   address: z.string().trim().min(8, "Alamat lengkap minimal 8 karakter").max(300),
   city: z.string().trim().min(2, "Kota / kabupaten wajib diisi").max(100),
   province: z.string().trim().min(2, "Provinsi wajib diisi").max(100),
+  areaName: z.string().trim().min(1, "Pilih kecamatan dari daftar"),
+  areaId: z.string().regex(/^[A-Z0-9]{6,64}$/, "Pilih kecamatan dari daftar"),
   postalCode: z
     .string()
     .trim()

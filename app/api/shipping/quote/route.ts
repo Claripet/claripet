@@ -11,11 +11,12 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 /**
- * POST /api/shipping/quote
+ * POST /api/shipping/quote   { area_id }
  *
  * Signed-in only (checkout already is, via middleware). Every call spends a
- * paid RajaOngkir request, so an open endpoint was free quota for anyone, and
- * the per-IP limit alone could be dodged with a forged header.
+ * Biteship API request on the store's key, so an open endpoint was free
+ * quota for anyone, and the per-IP limit alone could be dodged with a forged
+ * header.
  */
 export const POST = withErrorHandling(async (req: Request) => {
   const user = await requireUser();
@@ -38,8 +39,11 @@ export const POST = withErrorHandling(async (req: Request) => {
   let rates;
   try {
     rates = await getShippingRates({
-      province: input.province,
-      city: input.city,
+      areaId: input.area_id,
+      coordinate:
+        input.latitude !== undefined && input.longitude !== undefined
+          ? { latitude: input.latitude, longitude: input.longitude }
+          : null,
       subtotal: totals.subtotal,
       weightGrams: totals.weightGrams,
     });

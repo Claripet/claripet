@@ -1,255 +1,210 @@
 /**
- * Shipping integration — RajaOngkir (Komerce) API.
+ * Shipping rates — Biteship (lib/biteship.ts).
  *
- * The customer picks which courier/service they want from the returned list.
- * Free shipping zeroes the fee when the cart subtotal reaches the threshold.
+ * Regular couriers (JNE, J&T) are quoted per Biteship area (kecamatan + kode
+ * pos): the customer picks their area at checkout and the order stores its
+ * area ID. One regular service per courier is offered.
+ *
+ * Instant couriers (Grab) quote by coordinates, so they are offered only when
+ * the customer has pinned their location on the map AND it lies within
+ * INSTANT_MAX_KM of the store.
+ *
+ * Free shipping zeroes the customer's fee on regular couriers once the cart
+ * subtotal reaches the threshold; instant delivery is always paid in full.
+ * The store pays Biteship the courier's real price either way.
  */
+
+import { getRates, originAreaId, originCoordinates, type BiteshipPricing, type LatLng } from "@/lib/biteship";
+import { COURIER_NAMES } from "@/lib/orderStatus";
 
 export const SHIPPING_ORIGIN = "Jakarta";
 export const FREE_SHIPPING_THRESHOLD = 250000;
 export const DEFAULT_PACKAGE_WEIGHT_GRAMS = 1000;
-// Couriers offered to the customer. Colon-separated RajaOngkir courier codes.
-export const DEFAULT_COURIERS = "jne:jnt:sicepat";
 
-// Only these couriers are presented to the customer.
-export const ALLOWED_COURIERS = ["jne", "jnt", "sicepat"] as const;
+// Regular couriers presented to the customer, in this order.
+export const ALLOWED_COURIERS = ["jne", "jnt"] as const;
+// Instant couriers, offered for nearby addresses only.
+export const INSTANT_COURIERS = ["grab"] as const;
+/** Instant delivery is offered up to this straight-line distance from the store. */
+export const INSTANT_MAX_KM = 10;
 
-/** Normalize RajaOngkir's courier code/name to one of our known keys. */
-function normalizeCourierCode(code: string, name: string): string {
-  const haystack = `${code} ${name}`.toLowerCase();
-  if (haystack.includes("jne")) return "jne";
-  if (haystack.includes("sicepat")) return "sicepat";
-  // J&T appears as "jnt", "j&t", or "jet"
-  if (haystack.includes("jnt") || haystack.includes("j&t") || haystack.includes("jet")) return "jnt";
-  return code.toLowerCase();
-}
-
-// The "regular" service per courier the customer is allowed to pick.
-// JNE → REG, J&T → EZ/REG, SiCepat → REG.
+// The service codes we treat as each regular courier's standard tier. JNE
+// quotes CTC (city-to-city) instead of REG for same-city parcels.
 const REGULAR_SERVICE: Record<string, string[]> = {
-  jne: ["reg"],
-  jnt: ["ez", "reg"],
-  sicepat: ["reg", "siunt"],
+  jne: ["reg", "ctc"],
+  jnt: ["ez"],
 };
 
-function isRegularService(courierCode: string, service: string): boolean {
-  const matches = REGULAR_SERVICE[courierCode];
-  if (!matches) return false;
-  const s = service.trim().toLowerCase();
-  return matches.includes(s);
+// Instant services offered, in display order. instant_car is left out: a car
+// for a parcel of pet products costs double for nothing.
+const INSTANT_SERVICE: Record<string, string[]> = {
+  grab: ["instant", "same_day"],
+};
+
+const INSTANT_SERVICE_NAMES: Record<string, string> = {
+  instant: "Instant",
+  same_day: "Same Day",
+};
+
+export function isRegularService(rate: Pick<BiteshipPricing, "courier_code" | "courier_service_code">): boolean {
+  const codes = REGULAR_SERVICE[rate.courier_code?.trim().toLowerCase()];
+  return Boolean(codes?.includes(rate.courier_service_code?.trim().toLowerCase()));
 }
 
-const BASE_URL = "https://rajaongkir.komerce.id/api/v1";
+export function isInstantService(rate: Pick<BiteshipPricing, "courier_code" | "courier_service_code">): boolean {
+  const codes = INSTANT_SERVICE[rate.courier_code?.trim().toLowerCase()];
+  return Boolean(codes?.includes(rate.courier_service_code?.trim().toLowerCase()));
+}
 
-export type ShippingItemInput = {
-  name: string;
-  value: number;
-  weight: number;
-  quantity: number;
-};
+/** True for couriers that pick up by coordinates (no area-only booking). */
+export function isInstantCourier(courierCode: string | null | undefined): boolean {
+  return (INSTANT_COURIERS as readonly string[]).includes(String(courierCode ?? "").toLowerCase());
+}
+
+/** Great-circle distance in km. */
+export function distanceKm(a: LatLng, b: LatLng): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.latitude - a.latitude);
+  const dLng = rad(b.longitude - a.longitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
+
+/** "2 - 3" + "days" → "2-3 hari"; falls back to Biteship's own wording. */
+export function formatEtd(
+  rate: Pick<BiteshipPricing, "shipment_duration_range" | "shipment_duration_unit" | "duration">,
+): string {
+  // Biteship sends "1 - 1" for next-day services; show that as "1".
+  const range = (rate.shipment_duration_range ?? "").replace(/\s+/g, "").replace(/^(\d+)-\1$/, "$1");
+  const unit = (rate.shipment_duration_unit ?? "").toLowerCase();
+  if (range && /^\d+(-\d+)?$/.test(range)) {
+    if (unit.startsWith("day")) return `${range} hari`;
+    if (unit.startsWith("hour")) return `${range} jam`;
+  }
+  return (rate.duration ?? "").trim();
+}
 
 export type ShippingRatesInput = {
-  province: string;
-  city?: string;
-  destinationId?: number;
+  /** Biteship area ID of the destination. */
+  areaId: string;
+  /** The customer's pinned location; enables instant couriers when near. */
+  coordinate?: LatLng | null;
   weightGrams?: number;
   subtotal?: number;
-  couriers?: string;
 };
 
 /** A single courier service option the customer can choose. */
 export type ShippingRate = {
   courierCode: string;
   courierName: string;
+  /** Biteship courier_service_code (e.g. reg, ez, instant) — sent back as courier_type. */
   courierServiceCode: string;
   courierServiceName: string;
   description: string;
   etd: string;
   /** Final fee after free-shipping is applied (0 when freeShipping). */
   fee: number;
-  /** The courier's original price before any free-shipping discount. */
+  /** The courier's price before any free-shipping discount. */
   originalFee: number;
   freeShipping: boolean;
+  /** Same-day courier booked by coordinates (Grab). */
+  instant: boolean;
 };
-
-export type ShippingQuoteInput = {
-  province: string;
-  city?: string;
-  destinationId?: number;
-  weightGrams?: number;
-  subtotal?: number;
-  courierCode?: string;
-  courierServiceCode?: string;
-};
-
-type RajaOngkirDestination = {
-  id?: number | string;
-  label?: string;
-  subdistrict_name?: string;
-  district_name?: string;
-  city_name?: string;
-  province_name?: string;
-  zip_code?: string;
-};
-
-type RajaOngkirCost = {
-  name?: string;
-  code?: string;
-  service?: string;
-  description?: string;
-  cost?: number | string;
-  etd?: string;
-};
-
-function env(name: string) {
-  return process.env[name]?.trim() ?? "";
-}
-
-function getApiKey() {
-  const key = env("RAJAONGKIR_API_KEY");
-  if (!key) throw new Error("RAJAONGKIR_API_KEY is not configured");
-  return key;
-}
-
-function getOriginId() {
-  const id = Number(env("RAJAONGKIR_ORIGIN_ID"));
-  if (!Number.isFinite(id) || id <= 0) {
-    throw new Error(
-      "RAJAONGKIR_ORIGIN_ID is not configured. Set it to your Jakarta origin destination/district ID.",
-    );
-  }
-  return id;
-}
-
-async function rajaFetch(path: string, init: RequestInit = {}, revalidateSeconds?: number) {
-  const res = await fetch(`${BASE_URL}${path}`, {
-    ...init,
-    headers: {
-      key: getApiKey(),
-      ...(init.headers ?? {}),
-    },
-    // Destination data rarely changes — cache it; quotes stay fresh.
-    ...(revalidateSeconds ? { next: { revalidate: revalidateSeconds } } : { cache: "no-store" as const }),
-  });
-  const text = await res.text();
-  let json: any;
-  try {
-    json = JSON.parse(text);
-  } catch {
-    throw new Error(`RajaOngkir returned non-JSON response (${res.status})`);
-  }
-  if (!res.ok || json?.meta?.status === false) {
-    throw new Error(json?.meta?.message || json?.message || `RajaOngkir error ${res.status}`);
-  }
-  return json;
-}
-
-function dataArray(json: any): any[] {
-  return Array.isArray(json?.data) ? json.data : [];
-}
-
-function destinationLabel(d: RajaOngkirDestination) {
-  if (d.label) return d.label;
-  return [d.subdistrict_name, d.district_name, d.city_name, d.province_name, d.zip_code]
-    .filter(Boolean)
-    .join(", ");
-}
-
-const DESTINATION_CACHE_SECONDS = 60 * 60 * 24;
-
-export async function searchDomesticDestinations(search: string, limit = 10) {
-  const params = new URLSearchParams({ search, limit: String(limit) });
-  const json = await rajaFetch(
-    `/destination/domestic-destination?${params.toString()}`,
-    {},
-    DESTINATION_CACHE_SECONDS,
-  );
-  return dataArray(json) as RajaOngkirDestination[];
-}
-
-async function resolveDestinationId(province: string, city?: string) {
-  const query = [city, province].filter(Boolean).join(" ");
-  const destinations = await searchDomesticDestinations(query, 10);
-  const chosen = destinations[0];
-  const id = Number(chosen?.id);
-  if (!Number.isFinite(id) || id <= 0) {
-    throw new Error(`Alamat tujuan tidak ditemukan untuk "${query}"`);
-  }
-  return { id, label: destinationLabel(chosen) || query };
-}
 
 /**
- * Fetch all available courier services for a destination.
- * Returns a list the customer can choose from, sorted cheapest first.
+ * Turn raw Biteship pricing into the customer's options: the cheapest
+ * regular service per regular courier, then the allowed instant services
+ * (only when `allowInstant`), in a fixed order.
  */
-export async function getShippingRates(input: ShippingRatesInput): Promise<ShippingRate[]> {
-  const province = input.province.trim();
-  if (!province) throw new Error("Provinsi tujuan wajib diisi");
+export function buildRates(
+  pricing: BiteshipPricing[],
+  subtotal = 0,
+  { allowInstant = false }: { allowInstant?: boolean } = {},
+): ShippingRate[] {
+  const freeShipping = subtotal >= FREE_SHIPPING_THRESHOLD;
+  const cheapest = new Map<string, ShippingRate>();
+  const instant = new Map<string, ShippingRate>();
 
-  const weightGrams = Math.max(input.weightGrams ?? DEFAULT_PACKAGE_WEIGHT_GRAMS, 1);
-  const freeShipping = (input.subtotal ?? 0) >= FREE_SHIPPING_THRESHOLD;
-  const destination = input.destinationId
-    ? { id: input.destinationId, label: [input.city, province].filter(Boolean).join(", ") }
-    : await resolveDestinationId(province, input.city);
+  for (const p of pricing) {
+    const courierCode = String(p.courier_code ?? "").trim().toLowerCase();
+    const serviceCode = String(p.courier_service_code ?? "").trim().toLowerCase();
+    const originalFee = Number(p.price);
+    if (!Number.isFinite(originalFee) || originalFee <= 0) continue;
 
-  const body = new URLSearchParams({
-    origin: String(getOriginId()),
-    destination: String(destination.id),
-    weight: String(weightGrams),
-    courier: input.couriers || DEFAULT_COURIERS,
-    price: "lowest",
-  });
+    const base = {
+      courierCode,
+      courierName: COURIER_NAMES[courierCode] ?? p.courier_name ?? courierCode.toUpperCase(),
+      courierServiceCode: serviceCode,
+      description: p.description || "",
+      etd: formatEtd(p),
+      originalFee,
+    };
 
-  const json = await rajaFetch("/calculate/domestic-cost", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body,
-  });
-
-  const costs = dataArray(json) as RajaOngkirCost[];
-
-  const rates: ShippingRate[] = costs
-    .map((c) => {
-      const originalFee = Number(c.cost);
-      const courierCode = normalizeCourierCode((c.code || "").toString(), (c.name || "").toString());
-      return {
-        courierCode,
-        courierName: c.name || courierCode,
-        courierServiceCode: c.service || "",
-        courierServiceName: c.service || c.description || "REG",
-        description: c.description || "",
-        etd: c.etd || "",
-        originalFee,
+    if ((ALLOWED_COURIERS as readonly string[]).includes(courierCode) && isRegularService(p)) {
+      const rate: ShippingRate = {
+        ...base,
+        courierServiceName: p.courier_service_name || "Reguler",
         fee: freeShipping ? 0 : originalFee,
         freeShipping,
+        instant: false,
       };
-    })
-    .filter(
-      (r) =>
-        Number.isFinite(r.originalFee) &&
-        (ALLOWED_COURIERS as readonly string[]).includes(r.courierCode) &&
-        isRegularService(r.courierCode, r.courierServiceCode),
-    );
-
-  // Keep only the cheapest regular service per courier — one option each.
-  const cheapestPerCourier = new Map<string, ShippingRate>();
-  for (const rate of rates) {
-    const current = cheapestPerCourier.get(rate.courierCode);
-    if (!current || rate.originalFee < current.originalFee) {
-      cheapestPerCourier.set(rate.courierCode, rate);
+      const current = cheapest.get(courierCode);
+      if (!current || rate.originalFee < current.originalFee) cheapest.set(courierCode, rate);
+    } else if (allowInstant && (INSTANT_COURIERS as readonly string[]).includes(courierCode) && isInstantService(p)) {
+      instant.set(`${courierCode}:${serviceCode}`, {
+        ...base,
+        courierServiceName: INSTANT_SERVICE_NAMES[serviceCode] ?? p.courier_service_name ?? serviceCode,
+        fee: originalFee,
+        freeShipping: false,
+        instant: true,
+      });
     }
   }
 
-  // Order by our allow-list (JNE, J&T, SiCepat) so the UI is consistent.
-  const result = (ALLOWED_COURIERS as readonly string[])
-    .map((code) => cheapestPerCourier.get(code))
+  const regular = (ALLOWED_COURIERS as readonly string[])
+    .map((code) => cheapest.get(code))
     .filter((r): r is ShippingRate => Boolean(r));
+  const instantRates = (INSTANT_COURIERS as readonly string[]).flatMap((code) =>
+    (INSTANT_SERVICE[code] ?? [])
+      .map((service) => instant.get(`${code}:${service}`))
+      .filter((r): r is ShippingRate => Boolean(r)),
+  );
+  return [...regular, ...instantRates];
+}
 
-  if (result.length === 0) {
+/** Fetch the courier services a customer can choose for a destination. */
+export async function getShippingRates(input: ShippingRatesInput): Promise<ShippingRate[]> {
+  const areaId = input.areaId?.trim();
+  if (!areaId) throw new Error("Pilih kecamatan tujuan dulu");
+  const weightGrams = Math.max(Math.round(input.weightGrams ?? DEFAULT_PACKAGE_WEIGHT_GRAMS), 1);
+
+  const origin = originCoordinates();
+  const destination = input.coordinate ?? null;
+  const allowInstant = Boolean(origin && destination && distanceKm(origin, destination) <= INSTANT_MAX_KM);
+
+  const pricing = await getRates({
+    originAreaId: originAreaId(),
+    destinationAreaId: areaId,
+    ...(allowInstant && origin && destination
+      ? { originCoordinate: origin, destinationCoordinate: destination }
+      : {}),
+    couriers: allowInstant ? [...ALLOWED_COURIERS, ...INSTANT_COURIERS] : ALLOWED_COURIERS,
+    items: [
+      {
+        name: "Paket ClariPet",
+        value: Math.max(Math.round(input.subtotal ?? 0), 0),
+        quantity: 1,
+        weight: weightGrams,
+      },
+    ],
+  });
+
+  const rates = buildRates(pricing, input.subtotal ?? 0, { allowInstant });
+  if (rates.length === 0) {
     throw new Error("Tidak ada layanan pengiriman untuk alamat ini");
   }
-
-  return result;
+  return rates;
 }
 
 /** Thrown when the courier the customer picked is no longer offered. */
@@ -270,7 +225,8 @@ export function pickRate(
     rates.find(
       (r) =>
         r.courierCode === courierCode &&
-        (!courierServiceCode || r.courierServiceCode === courierServiceCode),
+        // Case-insensitive: orders from the RajaOngkir era stored "REG"/"EZ".
+        (!courierServiceCode || r.courierServiceCode.toLowerCase() === courierServiceCode.toLowerCase()),
     ) ?? null
   );
 }
@@ -278,21 +234,13 @@ export function pickRate(
 /**
  * Resolve a single shipping quote — used server-side at order creation.
  *
- * The courier is required and must still be on offer. It used to fall back to
- * the cheapest rate when the pick was missing, which silently billed (and would
- * have shipped) a different courier from the one the customer chose.
+ * The courier is required and must still be on offer: falling back to another
+ * one would bill (and ship) something the customer did not choose.
  */
 export async function calculateShippingQuote(
-  input: ShippingQuoteInput & { courierCode: string },
+  input: ShippingRatesInput & { courierCode: string; courierServiceCode?: string },
 ): Promise<ShippingRate> {
-  const rates = await getShippingRates({
-    province: input.province,
-    city: input.city,
-    destinationId: input.destinationId,
-    weightGrams: input.weightGrams,
-    subtotal: input.subtotal,
-  });
-
+  const rates = await getShippingRates(input);
   const match = pickRate(rates, input.courierCode, input.courierServiceCode);
   if (!match) throw new CourierUnavailableError();
   return match;

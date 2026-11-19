@@ -121,6 +121,12 @@ export interface DBOrder {
     city: string;
     province: string;
     postal_code: string;
+    /** Biteship area; absent on orders placed before Biteship. */
+    area_name?: string;
+    area_id?: string;
+    /** Pinned map location; present when the customer chose an instant courier. */
+    latitude?: number;
+    longitude?: number;
   };
   payment_method: string | null;
   payment_ref: string | null;
@@ -137,6 +143,9 @@ export interface DBOrder {
   payment_expires_at: string | null;
   paid_email_sent_at: string | null;
   shipped_email_sent_at: string | null;
+  biteship_order_id: string | null;
+  biteship_status: string | null;
+  biteship_synced_at: string | null;
   created_at: string;
   updated_at: string;
   // joined

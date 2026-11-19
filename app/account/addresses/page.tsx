@@ -7,6 +7,7 @@ import { AccountShell } from "@/components/account/AccountShell";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { useCart } from "@/context/CartContext";
 import { ID_PROVINCES, citiesForProvince } from "@/data/idRegions";
+import { AreaPicker } from "@/components/shipping/AreaPicker";
 
 interface Address {
   id: string;
@@ -17,6 +18,8 @@ interface Address {
   city: string;
   province: string;
   postal_code: string;
+  area_name: string | null;
+  area_id: string | null;
   is_default: boolean;
 }
 
@@ -122,7 +125,7 @@ function AddressesList() {
                 <div>{addr.phone}</div>
                 <div>{addr.street}</div>
                 <div>
-                  {addr.city}, {addr.province} {addr.postal_code}
+                  {addr.area_name || `${addr.city}, ${addr.province} ${addr.postal_code}`}
                 </div>
               </div>
               <div className="address-actions">
@@ -292,6 +295,8 @@ function AddressForm({
     city: address?.city ?? "",
     province: address?.province ?? "",
     postal_code: address?.postal_code ?? "",
+    area_name: address?.area_name ?? "",
+    area_id: address?.area_id ?? "",
     is_default: address?.is_default ?? false,
   });
   const [saving, setSaving] = useState(false);
@@ -299,6 +304,10 @@ function AddressForm({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!form.area_id) {
+      setError("Pilih kecamatan dari daftar supaya ongkir bisa dihitung.");
+      return;
+    }
     setSaving(true);
     setError(null);
 
@@ -308,7 +317,7 @@ function AddressForm({
     const res = await fetch(url, {
       method,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify({ ...form, area_name: form.area_name || null, area_id: form.area_id || null }),
     });
     const json = await res.json();
 
@@ -412,6 +421,21 @@ function AddressForm({
                 ))}
               </select>
             </div>
+          </div>
+          <div className="form-group">
+            <label>Kecamatan / Kode Pos</label>
+            <AreaPicker
+              value={form.area_id ? { id: form.area_id, label: form.area_name } : null}
+              onChange={(area) =>
+                setForm((prev) => ({
+                  ...prev,
+                  area_name: area?.label ?? "",
+                  area_id: area?.id ?? "",
+                  postal_code: area?.postalCode && !prev.postal_code.trim() ? area.postalCode : prev.postal_code,
+                }))
+              }
+              cityHint={form.city}
+            />
           </div>
           <div className="form-group">
             <label>Kode Pos</label>

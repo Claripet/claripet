@@ -6,6 +6,8 @@ import { canTransition, TRACKING_EDITABLE } from "@/lib/orderStatus";
 import { ok, error, notFound } from "@/lib/helpers/response";
 import { withErrorHandling } from "@/lib/helpers/handler";
 import { queueOrderEmail } from "@/lib/email/orderEmails";
+import { BiteshipError } from "@/lib/biteship";
+import { cancelBiteshipShipment, ShipmentError } from "@/lib/biteshipOrders";
 
 // GET /api/admin/orders/[id]
 export const GET = withErrorHandling(
@@ -57,7 +59,7 @@ export const PATCH = withErrorHandling(
 
     const { data: current, error: readError } = await supabase
       .from("orders")
-      .select("id, status, tracking_number")
+      .select("id, status, tracking_number, biteship_order_id, biteship_status")
       .eq("id", id)
       .maybeSingle();
     if (readError) return error(readError.message, 500);
@@ -78,6 +80,20 @@ export const PATCH = withErrorHandling(
     }
     if (targetStatus === "shipped" && !(resi ?? current.tracking_number)) {
       return error("Isi nomor resi dulu sebelum menandai pesanan sebagai dikirim.", 400);
+    }
+
+    // A booked courier pickup has to be called off before the order is, or the
+    // courier still collects a parcel for a cancelled order.
+    if (changingStatus && status === "cancelled") {
+      try {
+        await cancelBiteshipShipment(current);
+      } catch (err) {
+        if (err instanceof ShipmentError) return error(err.message, err.status);
+        if (err instanceof BiteshipError) {
+          return error(`Gagal membatalkan pengiriman di Biteship: ${err.message}`, 502);
+        }
+        throw err;
+      }
     }
 
     const patch: Record<string, unknown> = {};

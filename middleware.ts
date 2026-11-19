@@ -9,7 +9,7 @@ const IS_CONFIGURED =
 
 // /checkout belongs here: POST /api/orders calls requireUser(), so a guest who
 // fills in the whole address form and picks a courier — burning a paid
-// RajaOngkir quote on the way — only discovers they are signed out when the pay
+// shipping quote on the way — only discovers they are signed out when the pay
 // button throws a raw English "Unauthorized" alert. Gating the page sends them
 // to /login?redirect=/checkout and back, before any of that work is wasted.
 const PROTECTED_PATHS = ["/account", "/admin", "/checkout"];

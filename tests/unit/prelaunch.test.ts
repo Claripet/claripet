@@ -74,6 +74,7 @@ describe("pickRate", () => {
     fee,
     originalFee: fee,
     freeShipping: false,
+    instant: false,
   });
   const rates = [rate("jne", "REG", 20000), rate("jnt", "EZ", 18000)];
 
@@ -106,7 +107,11 @@ describe("order validators", () => {
   });
 
   it("strips client-supplied subtotal and weight from a shipping quote", () => {
-    const r = shippingQuoteSchema.parse({ province: "DKI Jakarta", subtotal: 999999999, weightGrams: 1 });
-    expect(r).toEqual({ province: "DKI Jakarta" });
+    const r = shippingQuoteSchema.parse({
+      area_id: "IDNP6IDNC148IDND843IDZ12250",
+      subtotal: 999999999,
+      weightGrams: 1,
+    });
+    expect(r).toEqual({ area_id: "IDNP6IDNC148IDND843IDZ12250" });
   });
 });

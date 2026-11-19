@@ -14,6 +14,8 @@ import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { SecondaryButton } from "@/components/ui/SecondaryButton";
 import { shippingAddressSchema } from "@/lib/validators/checkout";
 import { ID_PROVINCES, citiesForProvince } from "@/data/idRegions";
+import { AreaPicker, type Area } from "@/components/shipping/AreaPicker";
+import { LocationPicker, type LatLng } from "@/components/shipping/LocationPicker";
 import { SNAP_SCRIPT_URL, SNAP_CLIENT_KEY, fetchSnapToken, openSnap } from "@/components/payment/snap";
 
 type ShippingRate = {
@@ -26,6 +28,7 @@ type ShippingRate = {
   fee: number;
   originalFee: number;
   freeShipping: boolean;
+  instant: boolean;
 };
 
 type FormState = {
@@ -35,6 +38,9 @@ type FormState = {
   address: string;
   city: string;
   province: string;
+  /** Biteship area (kecamatan + kode pos) — what shipping is quoted against. */
+  areaName: string;
+  areaId: string;
   postalCode: string;
   note: string;
 };
@@ -49,6 +55,8 @@ type SavedAddress = {
   city: string;
   province: string;
   postal_code: string;
+  area_name?: string | null;
+  area_id?: string | null;
   is_default: boolean;
 };
 
@@ -59,6 +67,8 @@ const initialForm: FormState = {
   address: "",
   city: "",
   province: "",
+  areaName: "",
+  areaId: "",
   postalCode: "",
   note: "",
 };
@@ -81,6 +91,8 @@ export function CheckoutView() {
   const [modal, setModal] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Optional map pin; unlocks instant couriers for addresses near the store.
+  const [pin, setPin] = useState<LatLng | null>(null);
 
   async function handlePayment() {
     if (!selectedRate) return;
@@ -100,6 +112,9 @@ export function CheckoutView() {
             city: form.city,
             province: form.province,
             postal_code: form.postalCode,
+            area_name: form.areaName,
+            area_id: form.areaId,
+            ...(pin ? { latitude: pin.latitude, longitude: pin.longitude } : {}),
           },
           courier_code: selectedRate.courierCode,
           courier_service_code: selectedRate.courierServiceCode,
@@ -178,6 +193,8 @@ export function CheckoutView() {
       address: addr.street,
       city: addr.city,
       province: addr.province,
+      areaName: addr.area_name ?? "",
+      areaId: addr.area_id ?? "",
       postalCode: addr.postal_code,
       note: "",
     });
@@ -234,9 +251,43 @@ export function CheckoutView() {
     setForm((prev) => ({ ...prev, [key]: value }));
     setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
     // Editing the destination invalidates the previous shipping rates
-    if (addressSaved && (key === "city" || key === "province" || key === "postalCode")) {
+    if (addressSaved && (key === "city" || key === "province" || key === "postalCode" || key === "areaId")) {
       resetShipping();
     }
+  }
+
+  function setArea(area: Area | null) {
+    setForm((prev) => ({
+      ...prev,
+      areaName: area?.label ?? "",
+      areaId: area?.id ?? "",
+      // The area knows its kode pos; fill it in when the customer has not.
+      postalCode: area?.postalCode && !prev.postalCode.trim() ? area.postalCode : prev.postalCode,
+    }));
+    setFieldErrors((prev) => ({ ...prev, areaName: undefined, areaId: undefined, postalCode: undefined }));
+    resetShipping();
+  }
+
+  function changePin(value: LatLng | null) {
+    setPin(value);
+    resetShipping();
+  }
+
+  /** A saved address from before Biteship has no area; complete it in place. */
+  function completeSavedArea(area: Area | null) {
+    setArea(area);
+    if (!area || !selectedAddressId) return;
+    const id = selectedAddressId;
+    setSavedAddresses((list) =>
+      list.map((a) => (a.id === id ? { ...a, area_name: area.label, area_id: area.id } : a)),
+    );
+    void fetch(`/api/addresses/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ area_name: area.label, area_id: area.id }),
+    }).catch(() => {
+      /* non-fatal — the order still carries the area */
+    });
   }
 
   async function persistAddressToProfile() {
@@ -254,6 +305,8 @@ export function CheckoutView() {
           city: form.city,
           province: form.province,
           postal_code: form.postalCode,
+          area_name: form.areaName,
+          area_id: form.areaId,
           is_default: savedAddresses.length === 0,
         }),
       });
@@ -270,8 +323,8 @@ export function CheckoutView() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          province: form.province,
-          city: form.city,
+          area_id: form.areaId,
+          ...(pin ? { latitude: pin.latitude, longitude: pin.longitude } : {}),
         }),
       });
       const json = await res.json();
@@ -341,7 +394,9 @@ export function CheckoutView() {
                         <strong>{addr.full_name}</strong>
                         <span className="saved-addr-line">{addr.phone}</span>
                         <span className="saved-addr-line">{addr.street}</span>
-                        <span className="saved-addr-line">{addr.city}, {addr.province} {addr.postal_code}</span>
+                        <span className="saved-addr-line">
+                          {addr.area_name || `${addr.city}, ${addr.province} ${addr.postal_code}`}
+                        </span>
                       </button>
                     ))}
                     <button
@@ -398,8 +453,9 @@ export function CheckoutView() {
                       value={form.province}
                       onChange={(e) => {
                         updateForm("province", e.target.value);
-                        // Changing province clears the dependent city selection
+                        // Changing province clears the dependent city and area
                         updateForm("city", "");
+                        if (form.areaId) setArea(null);
                       }}
                     >
                       <option value="">Pilih provinsi</option>
@@ -423,12 +479,32 @@ export function CheckoutView() {
                     </select>
                   </Field>
                 </div>
+                <Field
+                  label="Kecamatan / Kode Pos"
+                  helper="Ongkir dihitung dari kecamatan ini"
+                  error={fieldErrors.areaName || fieldErrors.areaId}
+                >
+                  <AreaPicker
+                    value={form.areaId ? { id: form.areaId, label: form.areaName } : null}
+                    onChange={setArea}
+                    cityHint={form.city}
+                  />
+                </Field>
                 <Field label="Kode Pos" error={fieldErrors.postalCode}>
                   <input type="text" autoComplete="postal-code" value={form.postalCode} onChange={(e) => updateForm("postalCode", e.target.value)} placeholder="Contoh: 40123" inputMode="numeric" />
                 </Field>
                 <Field label="Catatan Pengiriman" helper="Patokan rumah, pesan khusus, dll. (opsional)">
                   <textarea value={form.note} onChange={(e) => updateForm("note", e.target.value)} placeholder="Catatan tambahan untuk kurir pengiriman" rows={3} />
                 </Field>
+
+                {!(user && mode !== "new" && savedAddresses.length > 0) && (
+                  <Field
+                    label="Titik lokasi (opsional)"
+                    helper="Tandai lokasimu untuk opsi kurir instan Grab, khusus alamat dekat toko."
+                  >
+                    <LocationPicker value={pin} onChange={changePin} />
+                  </Field>
+                )}
 
                 {user && (
                   <label className="check-row save-toggle">
@@ -454,6 +530,21 @@ export function CheckoutView() {
 
               {user && mode === "saved" && savedAddresses.length > 0 && (
                 <div className="saved-confirm">
+                  {!form.areaId && (
+                    <Field
+                      label="Lengkapi kecamatan untuk alamat ini"
+                      helper="Alamat ini disimpan sebelum ada pilihan kecamatan. Pilih sekali saja, nanti tersimpan."
+                      error={fieldErrors.areaName || fieldErrors.areaId}
+                    >
+                      <AreaPicker value={null} onChange={completeSavedArea} cityHint={form.city} />
+                    </Field>
+                  )}
+                  <Field
+                    label="Titik lokasi (opsional)"
+                    helper="Tandai lokasimu untuk opsi kurir instan Grab, khusus alamat dekat toko."
+                  >
+                    <LocationPicker value={pin} onChange={changePin} />
+                  </Field>
                   {shippingError && <p className="error-text" style={{ marginBottom: 10 }}>{shippingError}</p>}
                   <PrimaryButton onClick={saveAddress} disabled={shippingLoading} block>
                     {shippingLoading ? "Menghitung ongkir..." : addressSaved ? "Ongkir dihitung ✓" : "Kirim ke alamat ini & Hitung Ongkir"}
@@ -513,7 +604,9 @@ export function CheckoutView() {
                         <span className="courier-radio" aria-hidden />
                         <CourierLogo code={rate.courierCode} name={rate.courierName} />
                         <span className="courier-info">
-                          <strong>{rate.courierName.toUpperCase()} • Reguler</strong>
+                          <strong>
+                            {rate.courierName.toUpperCase()} • {rate.instant ? rate.courierServiceName : "Reguler"}
+                          </strong>
                           <span>{rate.etd ? `Estimasi ${rate.etd}` : rate.description || "Layanan reguler"}</span>
                         </span>
                         <span className="courier-fee">
@@ -530,6 +623,13 @@ export function CheckoutView() {
                     );
                   })}
                 </div>
+                {!rates.some((r) => r.instant) && (
+                  <p className="courier-hint">
+                    {pin
+                      ? "Kurir instan Grab hanya tersedia untuk alamat maksimal 10 km dari toko."
+                      : "Mau sampai hari ini? Tandai titik lokasi di peta untuk melihat kurir instan (khusus area dekat toko)."}
+                  </p>
+                )}
               </div>
             )}
 
@@ -608,6 +708,9 @@ function CourierLogo({ code, name }: { code: string; name: string }) {
     sicepat: "/couriers/sicepat.png",
   };
   const src = file[code];
+  if (code === "grab") {
+    return <span className="courier-logo generic grab" aria-label={name}>Grab</span>;
+  }
   if (src) {
     return <Image className="courier-logo-img" src={src} alt={`${code.toUpperCase()} logo`} width={60} height={20} style={{ objectFit: "contain" }} />;
   }
@@ -695,6 +798,8 @@ function CheckoutStyles() {
       .courier-info { display:grid; gap:3px; min-width:0; }
       .courier-info strong { font-size:13.5px; color:#171717; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .courier-info span { color:#697586; font-size:12.5px; }
+      .courier-logo.grab { background:#e7f7ee; color:#00a650; font-weight:800; }
+      .courier-hint { margin:12px 0 0; font-size:12.5px; color:#697586; line-height:1.5; }
       .courier-fee { display:grid; justify-items:end; gap:2px; text-align:right; }
       .courier-fee s { color:#a0a8b1; font-size:12px; }
       .courier-fee b { font-size:14px; color:#171717; }
