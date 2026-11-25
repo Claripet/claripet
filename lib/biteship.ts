@@ -72,7 +72,11 @@ export function senderInfo() {
   const info = {
     name: env("BITESHIP_SENDER_NAME") || STORE_SENDER.name,
     phone: env("BITESHIP_SENDER_PHONE") || STORE_SENDER.phone.replace(/[^\d+]/g, ""),
-    address: env("BITESHIP_SENDER_ADDRESS") || STORE_SENDER.address,
+    address:
+      env("BITESHIP_SENDER_ADDRESS") ||
+      [STORE_SENDER.address, STORE_SENDER.city].filter(Boolean).join(", "),
+    /** Landmark for the courier (origin_note), e.g. "Pagar emas". */
+    note: env("BITESHIP_SENDER_NOTE") || STORE_SENDER.landmark,
   };
   const missing = (["name", "phone", "address"] as const).filter((k) => !info[k]);
   if (missing.length > 0) {
@@ -214,6 +218,7 @@ export type BiteshipOrderPayload = {
   origin_address: string;
   origin_area_id: string;
   origin_collection_method?: "pickup" | "drop_off";
+  origin_note?: string;
   origin_coordinate?: LatLng;
   destination_contact_name: string;
   destination_contact_phone: string;

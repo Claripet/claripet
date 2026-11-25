@@ -166,6 +166,7 @@ export async function createShipmentForOrder(orderId: string, opts: ShipmentOpti
       origin_contact_name: sender.name,
       origin_contact_phone: sender.phone,
       origin_address: sender.address,
+      origin_note: sender.note ? `Patokan: ${sender.note}` : undefined,
       origin_area_id: originAreaId(),
       origin_collection_method: opts.mode === "drop_off" ? "drop_off" : "pickup",
       destination_contact_name: String(addr.full_name ?? ""),
