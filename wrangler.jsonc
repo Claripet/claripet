@@ -39,7 +39,7 @@
 	// Google talks to Supabase's /auth/v1/callback, and the id and secret live
 	// only in the Supabase dashboard's Google provider settings.
 	"vars": {
-		"BITESHIP_ORIGIN_AREA_ID": "",
+		"BITESHIP_ORIGIN_AREA_ID": "IDNP6IDNC150IDND882IDZ14240",
 		"BITESHIP_ORIGIN_LATITUDE": "",
 		"BITESHIP_ORIGIN_LONGITUDE": "",
 		"BITESHIP_SENDER_ADDRESS": ""
