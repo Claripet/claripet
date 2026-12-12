@@ -40,8 +40,8 @@
 	// only in the Supabase dashboard's Google provider settings.
 	"vars": {
 		"BITESHIP_ORIGIN_AREA_ID": "IDNP6IDNC150IDND882IDZ14240",
-		"BITESHIP_ORIGIN_LATITUDE": "",
-		"BITESHIP_ORIGIN_LONGITUDE": "",
+		"BITESHIP_ORIGIN_LATITUDE": "-6.150536",
+		"BITESHIP_ORIGIN_LONGITUDE": "106.9077903",
 		"BITESHIP_SENDER_ADDRESS": ""
 	},
 	"images": {
