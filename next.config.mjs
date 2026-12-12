@@ -16,13 +16,13 @@ const isDev = process.env.NODE_ENV !== "production";
 const scriptSrc = [
   "script-src 'self' 'unsafe-inline'",
   isDev ? "'unsafe-eval' blob:" : "",
-  "https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/client https://challenges.cloudflare.com https://www.googletagmanager.com https://maps.googleapis.com https://maps.gstatic.com",
+  "https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/client https://challenges.cloudflare.com https://www.googletagmanager.com",
 ]
   .filter(Boolean)
   .join(" ");
 
 const connectSrc = [
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/ https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.googleapis.com https://maps.gstatic.com",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/ https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://tiles.openfreemap.org",
   isDev ? "ws://localhost:* http://localhost:*" : "",
 ]
   .filter(Boolean)
@@ -60,7 +60,7 @@ const securityHeaders = [
       // Styles: own origin + inline styles (Tailwind generates inline styles in some cases) + Google GSI styles
       "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
       // Images: own origin + Supabase storage + Midtrans QR + Google avatars
-      "img-src 'self' data: https://*.supabase.co https://api.sandbox.midtrans.com https://api.midtrans.com https://*.googleusercontent.com https://lh3.googleusercontent.com https://tile.openstreetmap.org https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com",
+      "img-src 'self' data: https://*.supabase.co https://api.sandbox.midtrans.com https://api.midtrans.com https://*.googleusercontent.com https://lh3.googleusercontent.com blob: https://tiles.openfreemap.org",
       // Fonts: own origin + Google fonts
       "font-src 'self' https://fonts.gstatic.com",
       // XHR/fetch: own origin + Supabase REST/Auth/Realtime + Midtrans + Google
@@ -69,7 +69,7 @@ const securityHeaders = [
       // Frames: Midtrans Snap renders an iframe for the payment sheet + Google GSI iframe + Turnstile challenge iframe
       "frame-src 'self' https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/ https://challenges.cloudflare.com",
       // Everything else denied
-      // Google Maps draws vector maps in blob: web workers.
+      // The checkout map (MapLibre) renders in blob: web workers.
       "worker-src 'self' blob:",
       "object-src 'none'",
       "base-uri 'self'",

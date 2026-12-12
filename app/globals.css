@@ -3470,6 +3470,39 @@ a.quiz-rec-name:hover {
   box-sizing: border-box;
 }
 
+/* MapLibre / Google position the pin element itself, so give it a size. */
+.lp-pin {
+  width: 28px;
+  height: 28px;
+  cursor: grab;
+}
+
+.lp-link {
+  display: flex;
+  gap: 8px;
+}
+
+.lp-link-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: var(--r-pill);
+  border: 1.5px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.lp-link-input:focus {
+  outline: none;
+  border-color: var(--navy);
+}
+
+.lp-map .maplibregl-ctrl-attrib {
+  font-size: 10px;
+}
+
 /* ===========================================================
    ADMIN — Biteship shipment panel
    =========================================================== */

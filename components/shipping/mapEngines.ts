@@ -1,8 +1,16 @@
 /**
- * The two maps LocationPicker can draw on. Google Maps is used when a
- * browser key is passed in (the checkout page reads GOOGLE_MAPS_API_KEY on
- * the server); otherwise the Leaflet + OpenStreetMap map stays, so checkout
- * never loses its map while the Google key is being set up.
+ * The two maps LocationPicker can draw on.
+ *
+ * - MapLibre + OpenFreeMap (default): a vector street map that needs no key,
+ *   no account and no billing, and may be used commercially.
+ * - Google Maps: used only when a browser key is passed in (the checkout page
+ *   reads GOOGLE_MAPS_API_KEY on the server). Google requires a billing
+ *   account on the Cloud project for any Maps API, so this stays dormant
+ *   until one exists. Turning it on also needs these CSP additions in
+ *   next.config.mjs and lib/csp.ts: script-src https://maps.googleapis.com
+ *   https://maps.gstatic.com; img-src https://*.googleapis.com
+ *   https://*.gstatic.com https://*.google.com https://*.ggpht.com;
+ *   connect-src https://*.googleapis.com https://maps.gstatic.com.
  *
  * Both engines expose the same small surface: move the pin, centre the view,
  * remove the pin, tear down.
@@ -21,7 +29,7 @@ export type MapEngine = {
 };
 
 export type EngineOptions = {
-  /** Google Maps browser key, or null for the OpenStreetMap fallback. */
+  /** Google Maps browser key, or null for the OpenFreeMap map. */
   googleKey: string | null;
   box: HTMLDivElement;
   start: LatLng;
@@ -35,7 +43,7 @@ export type EngineOptions = {
 const GOOGLE_MAP_ID = process.env.NEXT_PUBLIC_GOOGLE_MAPS_MAP_ID?.trim() || "DEMO_MAP_ID";
 
 export function createMapEngine(opts: EngineOptions): Promise<MapEngine> {
-  return opts.googleKey ? createGoogleEngine(opts.googleKey, opts) : createLeafletEngine(opts);
+  return opts.googleKey ? createGoogleEngine(opts.googleKey, opts) : createMapLibreEngine(opts);
 }
 
 /**
@@ -160,53 +168,78 @@ async function createGoogleEngine(key: string, { box, start, zoom, onPick }: Eng
 }
 
 // ---------------------------------------------------------------------------
-// Leaflet + OpenStreetMap (fallback while no Google key is configured)
+// MapLibre + OpenFreeMap
 // ---------------------------------------------------------------------------
 
-async function createLeafletEngine({ box, start, zoom, onPick }: EngineOptions): Promise<MapEngine> {
-  // Leaflet touches `window` at module load, so it is imported on the client only.
-  const L = (await import("leaflet")).default;
+/** OpenFreeMap's "Liberty" style; tiles, fonts and sprites all come from this host. */
+const OPENFREEMAP_STYLE = "https://tiles.openfreemap.org/styles/liberty";
+
+/** MapLibre's built-in strings, in Indonesian. */
+const MAPLIBRE_LOCALE: Record<string, string> = {
+  "NavigationControl.ZoomIn": "Perbesar",
+  "NavigationControl.ZoomOut": "Perkecil",
+  "AttributionControl.ToggleAttribution": "Info peta",
+  "CooperativeGesturesHandler.WindowsHelpText": "Tekan Ctrl sambil scroll untuk zoom peta",
+  "CooperativeGesturesHandler.MacHelpText": "Tekan \u2318 sambil scroll untuk zoom peta",
+  "CooperativeGesturesHandler.MobileHelpText": "Gunakan dua jari untuk menggeser peta",
+};
+
+async function createMapLibreEngine({ box, start, zoom, onPick }: EngineOptions): Promise<MapEngine> {
+  // MapLibre needs `window` and WebGL, so it is imported on the client only.
+  const mod = await import("maplibre-gl");
+  const maplibregl = ((mod as unknown as { default?: typeof mod }).default ?? mod) as typeof mod;
 
   const layer = mapLayer(box);
-  const map = L.map(layer, { scrollWheelZoom: false }).setView([start.latitude, start.longitude], zoom);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19,
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-  }).addTo(map);
+  const map = new maplibregl.Map({
+    container: layer,
+    style: OPENFREEMAP_STYLE,
+    center: [start.longitude, start.latitude],
+    zoom,
+    // Page scroll keeps working; zooming the map needs Ctrl/two fingers.
+    cooperativeGestures: true,
+    dragRotate: false,
+    pitchWithRotate: false,
+    touchPitch: false,
+    attributionControl: { compact: true },
+    locale: MAPLIBRE_LOCALE,
+  });
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
 
-  const icon = L.divIcon({ className: "lp-pin", html: "<span></span>", iconSize: [28, 28], iconAnchor: [14, 28] });
-  let marker: import("leaflet").Marker | null = null;
+  let marker: InstanceType<typeof maplibregl.Marker> | null = null;
 
   const engine: MapEngine = {
     place(lat, lng) {
       if (marker) {
-        marker.setLatLng([lat, lng]);
+        marker.setLngLat([lng, lat]);
         return;
       }
-      const created = L.marker([lat, lng], { icon, draggable: true }).addTo(map);
+      const created = new maplibregl.Marker({ element: pinElement(), anchor: "bottom", draggable: true })
+        .setLngLat([lng, lat])
+        .addTo(map);
       created.on("dragend", () => {
-        const p = created.getLatLng();
+        const p = created.getLngLat();
         onPick(p.lat, p.lng);
       });
       marker = created;
     },
     setView(lat, lng, z) {
-      map.setView([lat, lng], z);
+      map.jumpTo({ center: [lng, lat], zoom: z });
     },
     clear() {
       marker?.remove();
       marker = null;
     },
     destroy() {
+      marker = null;
       map.remove();
       layer.remove();
-      marker = null;
     },
   };
 
   map.on("click", (e) => {
-    engine.place(e.latlng.lat, e.latlng.lng);
-    onPick(e.latlng.lat, e.latlng.lng);
+    engine.place(e.lngLat.lat, e.lngLat.lng);
+    onPick(e.lngLat.lat, e.lngLat.lng);
   });
 
   return engine;
