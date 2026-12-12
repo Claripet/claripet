@@ -16,13 +16,13 @@ const isDev = process.env.NODE_ENV !== "production";
 const scriptSrc = [
   "script-src 'self' 'unsafe-inline'",
   isDev ? "'unsafe-eval' blob:" : "",
-  "https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/client https://challenges.cloudflare.com https://www.googletagmanager.com",
+  "https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/client https://challenges.cloudflare.com https://www.googletagmanager.com https://maps.googleapis.com https://maps.gstatic.com",
 ]
   .filter(Boolean)
   .join(" ");
 
 const connectSrc = [
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/ https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/ https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.googleapis.com https://maps.gstatic.com",
   isDev ? "ws://localhost:* http://localhost:*" : "",
 ]
   .filter(Boolean)
@@ -38,10 +38,11 @@ const securityHeaders = [
   // Enforce HTTPS for 2 years (including sub-domains). Enable only when you
   // are fully on HTTPS — safe for Vercel / any TLS-terminated host.
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
-  // Permissions: disable powerful browser features this app doesn't use
+  // Permissions: disable powerful browser features this app doesn't use.
+  // Geolocation stays on for this origin: the checkout map's "Gunakan lokasi saya".
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+    value: "camera=(), microphone=(), geolocation=(self), interest-cohort=()",
   },
   // Content Security Policy
   // - Supabase realtime uses wss:// and https://
@@ -59,7 +60,7 @@ const securityHeaders = [
       // Styles: own origin + inline styles (Tailwind generates inline styles in some cases) + Google GSI styles
       "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
       // Images: own origin + Supabase storage + Midtrans QR + Google avatars
-      "img-src 'self' data: https://*.supabase.co https://api.sandbox.midtrans.com https://api.midtrans.com https://*.googleusercontent.com https://lh3.googleusercontent.com https://tile.openstreetmap.org",
+      "img-src 'self' data: https://*.supabase.co https://api.sandbox.midtrans.com https://api.midtrans.com https://*.googleusercontent.com https://lh3.googleusercontent.com https://tile.openstreetmap.org https://*.googleapis.com https://*.gstatic.com https://*.google.com https://*.ggpht.com",
       // Fonts: own origin + Google fonts
       "font-src 'self' https://fonts.gstatic.com",
       // XHR/fetch: own origin + Supabase REST/Auth/Realtime + Midtrans + Google
@@ -68,6 +69,8 @@ const securityHeaders = [
       // Frames: Midtrans Snap renders an iframe for the payment sheet + Google GSI iframe + Turnstile challenge iframe
       "frame-src 'self' https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/ https://challenges.cloudflare.com",
       // Everything else denied
+      // Google Maps draws vector maps in blob: web workers.
+      "worker-src 'self' blob:",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",

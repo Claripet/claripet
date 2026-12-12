@@ -73,7 +73,7 @@ const initialForm: FormState = {
   note: "",
 };
 
-export function CheckoutView() {
+export function CheckoutView({ googleMapsKey = null }: { googleMapsKey?: string | null } = {}) {
   const router = useRouter();
   const cart = useCart();
   const { user } = useAuth();
@@ -502,7 +502,7 @@ export function CheckoutView() {
                     label="Titik lokasi (opsional)"
                     helper="Tandai lokasimu untuk opsi kurir instan Grab, khusus alamat dekat toko."
                   >
-                    <LocationPicker value={pin} onChange={changePin} />
+                    <LocationPicker value={pin} onChange={changePin} googleMapsKey={googleMapsKey} />
                   </Field>
                 )}
 
@@ -543,7 +543,7 @@ export function CheckoutView() {
                     label="Titik lokasi (opsional)"
                     helper="Tandai lokasimu untuk opsi kurir instan Grab, khusus alamat dekat toko."
                   >
-                    <LocationPicker value={pin} onChange={changePin} />
+                    <LocationPicker value={pin} onChange={changePin} googleMapsKey={googleMapsKey} />
                   </Field>
                   {shippingError && <p className="error-text" style={{ marginBottom: 10 }}>{shippingError}</p>}
                   <PrimaryButton onClick={saveAddress} disabled={shippingLoading} block>
