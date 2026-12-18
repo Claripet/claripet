@@ -86,10 +86,6 @@ export function Footer() {
               <li><Link href="/returns">Returns & Refunds</Link></li>
               <li><Link href="/account/orders">Track Order</Link></li>
             </ul>
-            <form className="newsletter" onSubmit={(e) => e.preventDefault()}>
-              <input placeholder="Email Anda" aria-label="Email for newsletter" type="email" />
-              <button type="submit">Berlangganan</button>
-            </form>
           </div>
         </div>
         <div className="footer-bar">

@@ -23,7 +23,7 @@ export default function PrivacyPolicyPage() {
           heading: "Informasi Yang Kami Kumpulkan",
           body: [
             "Saat Anda melakukan pembelian, membuat akun, menghubungi kami, berlangganan newsletter, atau menggunakan layanan yang tersedia di website ClariPet, kami dapat mengumpulkan informasi seperti:",
-            "â€¢ Nama lengkap\nâ€¢ Nomor telepon\nâ€¢ Alamat email\nâ€¢ Alamat pengiriman\nâ€¢ Informasi pesanan\nâ€¢ Riwayat transaksi\nâ€¢ Informasi akun pelanggan\nâ€¢ Informasi profil hewan peliharaan yang disimpan secara sukarela oleh pelanggan\nâ€¢ Informasi lain yang secara sukarela Anda berikan kepada kami",
+            "• Nama lengkap\n• Nomor telepon\n• Alamat email\n• Alamat pengiriman\n• Informasi pesanan\n• Riwayat transaksi\n• Informasi akun pelanggan\n• Informasi profil hewan peliharaan yang disimpan secara sukarela oleh pelanggan\n• Informasi lain yang secara sukarela Anda berikan kepada kami",
             "Kami hanya mengumpulkan informasi yang diperlukan untuk menjalankan layanan dan meningkatkan pengalaman pelanggan.",
           ],
         },
@@ -31,7 +31,7 @@ export default function PrivacyPolicyPage() {
           heading: "Bagaimana Kami Menggunakan Informasi Anda",
           body: [
             "Informasi yang diberikan digunakan untuk:",
-            "â€¢ Memproses dan mengirimkan pesanan\nâ€¢ Mengelola akun pelanggan\nâ€¢ Menyimpan riwayat transaksi dan pesanan\nâ€¢ Menyediakan fitur My ClariPet\nâ€¢ Memberikan layanan pelanggan\nâ€¢ Menjawab pertanyaan atau permintaan bantuan\nâ€¢ Mengirimkan informasi terkait pesanan\nâ€¢ Mengirimkan informasi produk, promosi, atau pembaruan apabila pelanggan memberikan persetujuan\nâ€¢ Meningkatkan pengalaman pengguna di website ClariPet\nâ€¢ Meningkatkan kualitas produk dan layanan kami",
+            "• Memproses dan mengirimkan pesanan\n• Mengelola akun pelanggan\n• Menyimpan riwayat transaksi dan pesanan\n• Menyediakan fitur My ClariPet\n• Memberikan layanan pelanggan\n• Menjawab pertanyaan atau permintaan bantuan\n• Mengirimkan informasi terkait pesanan\n• Mengirimkan informasi produk, promosi, atau pembaruan apabila pelanggan memberikan persetujuan\n• Meningkatkan pengalaman pengguna di website ClariPet\n• Meningkatkan kualitas produk dan layanan kami",
             "Kami tidak menggunakan informasi pelanggan untuk tujuan yang tidak berkaitan dengan operasional ClariPet.",
           ],
         },
@@ -67,10 +67,10 @@ export default function PrivacyPolicyPage() {
           heading: "Penggunaan Data Autentikasi Pihak Ketiga (Google OAuth)",
           body: [
             "ClariPet menawarkan opsi untuk masuk (login) atau mendaftar menggunakan akun Google Anda. Jika Anda memilih menggunakan metode ini, aplikasi kami akan meminta akses terbatas ke profil Google Anda:",
-            "â€¢ Kami hanya mengumpulkan alamat email dan nama lengkap (profil dasar) Anda dari Google.",
-            "â€¢ Data ini secara eksklusif digunakan untuk membuat akun pengguna di sistem kami, mengidentifikasi Anda saat masuk kembali, dan memfasilitasi komunikasi terkait pesanan Anda.",
-            "â€¢ Kami tidak akan mengakses, menggunakan, atau membagikan kontak Anda, isi email, atau informasi akun Google lainnya.",
-            "â€¢ Penggunaan informasi yang diterima dari Google API akan tunduk pada Persyaratan Layanan dan Kebijakan Privasi Google.",
+            "• Kami hanya mengumpulkan alamat email dan nama lengkap (profil dasar) Anda dari Google.",
+            "• Data ini secara eksklusif digunakan untuk membuat akun pengguna di sistem kami, mengidentifikasi Anda saat masuk kembali, dan memfasilitasi komunikasi terkait pesanan Anda.",
+            "• Kami tidak akan mengakses, menggunakan, atau membagikan kontak Anda, isi email, atau informasi akun Google lainnya.",
+            "• Penggunaan informasi yang diterima dari Google API akan tunduk pada Persyaratan Layanan dan Kebijakan Privasi Google.",
             "Anda dapat membatalkan akses kami kapan saja melalui halaman pengaturan keamanan akun Google Anda.",
            ],
          },

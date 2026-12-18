@@ -5,6 +5,7 @@ import Image from "next/image";
 import { Icon } from "@/components/icons";
 import { BannerDecor } from "@/components/BannerDecor";
 import { Turnstile } from "@/components/auth/Turnstile";
+import { SOCIAL_LINKS } from "@/lib/social";
 
 const WHATSAPP = "62881080963188";
 const WHATSAPP_DISPLAY = "0881.0809.63188";
@@ -178,8 +179,8 @@ export function ContactView() {
 
             <div className="contact-block">
               <h3 className="h3">Terhubung Dengan Kami</h3>
-              <a className="contact-line" href="#"><span className="contact-line-ic"><Icon name="instagram" size={18} /></span><span><strong>Instagram</strong><em>@claripetcare</em></span></a>
-              <a className="contact-line" href="#"><span className="contact-line-ic"><Icon name="tiktok" size={18} /></span><span><strong>TikTok</strong><em>@claripetcare</em></span></a>
+              <a className="contact-line" href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer"><span className="contact-line-ic"><Icon name="instagram" size={18} /></span><span><strong>Instagram</strong><em>@claripetcare</em></span></a>
+              <a className="contact-line" href={SOCIAL_LINKS.tiktok} target="_blank" rel="noopener noreferrer"><span className="contact-line-ic"><Icon name="tiktok" size={18} /></span><span><strong>TikTok</strong><em>@claripetcare</em></span></a>
             </div>
 
             <div className="contact-block">

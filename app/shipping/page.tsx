@@ -1,5 +1,7 @@
 ﻿import type { Metadata } from "next";
 import { LegalView } from "@/components/legal/LegalView";
+import { formatPrice } from "@/lib/format";
+import { FREE_SHIPPING_THRESHOLD, INSTANT_MAX_KM } from "@/lib/shipping";
 
 export const metadata: Metadata = {
   // Indexable on purpose: shipping and returns terms are a trust and ranking
@@ -22,7 +24,7 @@ export default function ShippingPage() {
           heading: "Waktu Pemrosesan Pesanan",
           body: [
             "Pesanan akan diproses setelah pembayaran berhasil dikonfirmasi.",
-            "Pesanan umumnya diproses dalam waktu 1â€“3 hari kerja, tidak termasuk hari Sabtu, Minggu, dan hari libur nasional.",
+            "Pesanan umumnya diproses dalam waktu 1–3 hari kerja, tidak termasuk hari Sabtu, Minggu, dan hari libur nasional.",
             "Pada periode promosi, peluncuran produk baru, atau volume pesanan yang tinggi, waktu pemrosesan dapat memerlukan waktu lebih lama dari biasanya.",
           ],
         },
@@ -30,6 +32,8 @@ export default function ShippingPage() {
           heading: "Biaya Pengiriman",
           body: [
             "Biaya pengiriman ditanggung oleh pelanggan dan akan dihitung secara otomatis saat proses checkout berdasarkan alamat tujuan, berat paket, serta layanan ekspedisi yang dipilih.",
+            `Belanja minimal ${formatPrice(FREE_SHIPPING_THRESHOLD)} mendapat gratis ongkir untuk pengiriman reguler (JNE dan J&T).`,
+            `Pengiriman instan (Grab) hanya tersedia untuk alamat maksimal ${INSTANT_MAX_KM} km dari toko dan selalu dikenakan biaya sesuai tarif kurir.`,
             "Mohon pastikan alamat pengiriman yang dimasukkan sudah benar dan lengkap sebelum menyelesaikan pesanan.",
           ],
         },

@@ -202,7 +202,7 @@ export function ProductView({
       <Breadcrumb
         trail={[
           { label: "Shop", href: "/shop" },
-          { label: product.category, href: `/shop/${product.category.toLowerCase()}` },
+          { label: product.categoryName, href: `/shop/${product.category}` },
           { label: product.name },
         ]}
       />
@@ -403,12 +403,14 @@ export function ProductView({
           <PrimaryButton
             size="lg"
             disabled={soldOut}
+            aria-label={soldOut ? undefined : "Tambah ke Keranjang"}
             onClick={() => {
               if (addRef.current) flyToCart(addRef.current);
               cart.add(product.slug, size, qty, product);
             }}
           >
-            {soldOut ? "Out of Stock" : "Tambah ke Keranjang"}
+            {/* Short on purpose: it shares a phone's width with price and stepper. */}
+            {soldOut ? "Out of Stock" : "+ Keranjang"}
           </PrimaryButton>
         </div>,
         document.body

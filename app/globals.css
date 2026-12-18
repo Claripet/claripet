@@ -759,7 +759,6 @@ select:focus-visible {
   bottom: 0;
   width: 100%;
   background: var(--pink-50);
-  box-shadow: -8px 0 40px rgba(0, 0, 0, 0.18);
   transform: translateX(100%);
   transition: transform .4s cubic-bezier(0.16, 1, 0.3, 1);
   display: flex;
@@ -775,8 +774,11 @@ select:focus-visible {
   opacity: 1;
 }
 
+/* Shadow only while open: the closed panel sits just off-screen and its shadow
+   darkened the right edge of every page. */
 .mobile-menu.open .panel {
   transform: translateX(0);
+  box-shadow: -8px 0 40px rgba(0, 0, 0, 0.18);
 }
 
 .mobile-menu .panel-header {
@@ -1509,40 +1511,6 @@ select:focus-visible {
 
 .footer-col a:hover {
   color: #fff;
-}
-
-.newsletter {
-  display: flex;
-  gap: 10px;
-  margin-top: 14px;
-  max-width: 320px;
-}
-
-.newsletter input {
-  flex: 1;
-  border: 1px solid rgba(255, 255, 255, .18);
-  background: rgba(255, 255, 255, .06);
-  border-radius: var(--r-pill);
-  padding: 12px 18px;
-  color: #fff;
-  font-family: inherit;
-  font-size: 14px;
-  outline: none;
-}
-
-.newsletter input::placeholder {
-  color: #8295b5;
-}
-
-.newsletter button {
-  border-radius: var(--r-pill);
-  padding: 12px 22px;
-  background: #fff;
-  color: var(--navy);
-  border: none;
-  font-weight: 600;
-  font-size: 14px;
-  white-space: nowrap;
 }
 
 .footer-bar {
@@ -2943,10 +2911,14 @@ a.quiz-rec-name:hover {
   bottom: 28px;
   left: 50%;
   transform: translateX(-50%) translateY(20px);
+  /* left: 50% alone caps the width at half the screen, and a pill that wraps
+     turns into a circle: long messages need both of these. */
+  width: max-content;
+  max-width: min(460px, calc(100vw - 32px));
   background: var(--navy);
   color: #fff;
   padding: 14px 24px;
-  border-radius: var(--r-pill);
+  border-radius: 24px;
   box-shadow: var(--shadow-lg);
   font-weight: 500;
   font-size: 14px;
@@ -2964,7 +2936,15 @@ a.quiz-rec-name:hover {
   transform: translateX(-50%) translateY(0);
 }
 
+/* Clear of the sticky pay bar and the bottom navigation. */
+@media (max-width: 768px) {
+  .toast {
+    bottom: 96px;
+  }
+}
+
 .toast svg {
+  flex-shrink: 0;
   width: 18px;
   height: 18px;
   color: var(--sage);
@@ -4577,8 +4557,7 @@ a.quiz-rec-name:hover {
    PHONE LAYOUT (≤767px) block at the very end of this file also
    matches here, at equal specificity, and therefore wins on any
    declaration both blocks set. Anything tuned for ≤400px has to
-   be a property that block does *not* touch — or carry
-   !important, as `.prod-grid>*` below does.
+   be a property that block does *not* touch.
 
    Values this block used to set and never actually applied
    (--wrap-pad 14px, .section 44px, .sec-head gap/margin-bottom/
@@ -4604,12 +4583,6 @@ a.quiz-rec-name:hover {
   .feature-row,
   .why-grid {
     grid-template-columns: 1fr;
-  }
-
-  /* Cards inside scroll rows a touch narrower. The !important is load-bearing:
-     it is what beats `min-width: 200px` in the later ≤767px block. */
-  .prod-grid>* {
-    min-width: 0 !important;
   }
 
   /* Buttons inside the cart bottom bar keep usable size */
@@ -7706,7 +7679,7 @@ a.quiz-rec-name:hover {
 
   .pdp-sticky-bar .btn-lg {
     white-space: nowrap;
-    padding: 12px 14px;
+    padding: 12px 8px;
     font-size: 14px;
   }
 }

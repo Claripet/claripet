@@ -8,7 +8,6 @@ import { Icon } from "@/components/icons";
 import { Placeholder } from "@/components/Placeholder";
 import { BannerDecor } from "@/components/BannerDecor";
 import { ArticleCard } from "@/components/journal/ArticleCard";
-import { NewsletterSignup } from "@/components/journal/NewsletterSignup";
 
 /* ---------------------------------------------------------------------------
  *  Category visual config — cycled pastel + lucide icon per category.
@@ -302,11 +301,6 @@ export function JournalView({
             ))}
           </div>
         )}
-      </section>
-
-      {/* ===== Newsletter signup band ===== */}
-      <section className="wrap journal-sec journal-sec-last">
-        <NewsletterSignup />
       </section>
     </main>
   );
