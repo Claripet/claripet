@@ -200,13 +200,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const authUser = session?.user;
 
       if (authUser) {
-        // Keep the profile already held for this user across token refreshes
-        // so the UI never flickers back to a profile-less state.
-        setUser((prev) =>
-          prev && prev.id === authUser.id
-            ? { ...authUser, profile: prev.profile }
-            : { ...authUser, profile: null },
-        );
+        // Supabase announces the same sign-in again on every token refresh and
+        // every time the tab comes back into focus. Keep the same object then:
+        // a new one makes every page reload its data, and checkout used to drop
+        // the typed address and the chosen courier.
+        setUser((prev) => {
+          if (prev?.id !== authUser.id) return { ...authUser, profile: null };
+          return event === "USER_UPDATED" ? { ...authUser, profile: prev.profile } : prev;
+        });
         if (profileLoadedFor.current !== authUser.id) {
           loadProfileInBackground(authUser);
         }

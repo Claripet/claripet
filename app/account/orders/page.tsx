@@ -64,12 +64,13 @@ export default function OrdersPage() {
 
 function OrdersList() {
   const { user, loading: authLoading } = useAuth();
+  const userId = user?.id;
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState("");
 
   useEffect(() => {
-    if (authLoading || !user) return;
+    if (authLoading || !userId) return;
     setLoading(true);
     const qs = status ? `?status=${status}` : "";
     fetch(`/api/orders${qs}`)
@@ -78,7 +79,7 @@ function OrdersList() {
         if (json.success) setOrders(json.data.orders);
       })
       .finally(() => setLoading(false));
-  }, [authLoading, user, status]);
+  }, [authLoading, userId, status]);
 
   return (
     <div>

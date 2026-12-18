@@ -77,6 +77,7 @@ export function CheckoutView({ googleMapsKey = null }: { googleMapsKey?: string 
   const router = useRouter();
   const cart = useCart();
   const { user } = useAuth();
+  const userId = user?.id;
   const [form, setForm] = useState<FormState>(initialForm);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof FormState, string>>>({});
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
@@ -153,9 +154,11 @@ export function CheckoutView({ googleMapsKey = null }: { googleMapsKey?: string 
     }
   }
 
-  // Load saved addresses for logged-in users so they can pick one
+  // Load saved addresses for logged-in users so they can pick one. Keyed on the
+  // id: the user object changes when the profile arrives, and running this again
+  // would overwrite an address that is being typed.
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       setSavedAddresses([]);
       setMode("new");
       return;
@@ -182,7 +185,7 @@ export function CheckoutView({ googleMapsKey = null }: { googleMapsKey?: string 
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user]);
+  }, [userId]);
 
   function resetShipping() {
     setRates([]);
