@@ -6,8 +6,11 @@ import { createOrderSchema, orderQuerySchema } from "@/lib/validators/order";
 import { ok, error } from "@/lib/helpers/response";
 import { withErrorHandling } from "@/lib/helpers/handler";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { calculateShippingQuote, CourierUnavailableError } from "@/lib/shipping";
+import { pickRate, type ShippingRate } from "@/lib/shipping";
+import { getCustomerRates, LookupRefusedError } from "@/lib/shippingQuote";
 import { loadCartTotals } from "@/lib/cartTotals";
+import { getClientIp } from "@/lib/helpers/clientIp";
+import { rateLimit } from "@/lib/helpers/rateLimit";
 import { stripDangerousMarkup } from "@/lib/helpers/sanitize";
 import { safeLog } from "@/lib/helpers/safeLog";
 import type { NextRequest } from "next/server";
@@ -54,6 +57,16 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
 // POST /api/orders — create order from cart
 export const POST = withErrorHandling(async (req: Request) => {
   const user = await requireUser();
+
+  // An attempt can cost a paid ongkir lookup and reserves stock.
+  if (!(await rateLimit(`order_user_${user.id}`, 10, 60 * 1000))) {
+    return error("Terlalu banyak percobaan. Coba lagi sebentar lagi.", 429);
+  }
+  const ip = getClientIp(req);
+  if (ip !== "unknown" && !(await rateLimit(`order_${ip}`, 30, 60 * 1000))) {
+    return error("Terlalu banyak percobaan. Coba lagi sebentar lagi.", 429);
+  }
+
   const body = await req.json();
   const input = createOrderSchema.parse(body);
 
@@ -90,9 +103,9 @@ export const POST = withErrorHandling(async (req: Request) => {
     return error("Keranjang kosong", 400);
   }
 
-  let shippingQuote;
+  let shippingQuote: ShippingRate | null;
   try {
-    shippingQuote = await calculateShippingQuote({
+    const rates = await getCustomerRates(user.id, {
       areaId: String(shippingAddress.area_id),
       coordinate:
         typeof shippingAddress.latitude === "number" && typeof shippingAddress.longitude === "number"
@@ -100,13 +113,17 @@ export const POST = withErrorHandling(async (req: Request) => {
           : null,
       subtotal: totals.subtotal,
       weightGrams: totals.weightGrams,
-      courierCode: input.courier_code,
-      courierServiceCode: input.courier_service_code,
     });
+    shippingQuote = pickRate(rates, input.courier_code, input.courier_service_code);
   } catch (err) {
-    if (err instanceof CourierUnavailableError) return error(err.message, 409);
+    if (err instanceof LookupRefusedError) return error(err.message, err.status);
     safeLog.error("Order shipping quote failed", err);
     return error("Gagal menghitung ongkir. Silakan coba lagi.", 502);
+  }
+  // Falling back to another courier would bill (and ship) something the
+  // customer did not choose.
+  if (!shippingQuote) {
+    return error("Kurir yang dipilih tidak tersedia lagi. Silakan hitung ulang ongkir.", 409);
   }
 
   // create_order_from_cart is service-role only since 023: when customers

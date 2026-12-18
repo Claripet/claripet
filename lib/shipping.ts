@@ -173,7 +173,11 @@ export function buildRates(
   return [...regular, ...instantRates];
 }
 
-/** Fetch the courier services a customer can choose for a destination. */
+/**
+ * Fetch the courier services a customer can choose for a destination. Each
+ * call is paid (Rp5); customer routes go through lib/shippingQuote.ts, which
+ * caches it and keeps it inside the budget.
+ */
 export async function getShippingRates(input: ShippingRatesInput): Promise<ShippingRate[]> {
   const areaId = input.areaId?.trim();
   if (!areaId) throw new Error("Pilih kecamatan tujuan dulu");
@@ -207,14 +211,6 @@ export async function getShippingRates(input: ShippingRatesInput): Promise<Shipp
   return rates;
 }
 
-/** Thrown when the courier the customer picked is no longer offered. */
-export class CourierUnavailableError extends Error {
-  constructor() {
-    super("Kurir yang dipilih tidak tersedia lagi. Silakan hitung ulang ongkir.");
-    this.name = "CourierUnavailableError";
-  }
-}
-
 /** Pick the customer's courier/service from a rate list, or null if it is gone. */
 export function pickRate(
   rates: ShippingRate[],
@@ -229,19 +225,4 @@ export function pickRate(
         (!courierServiceCode || r.courierServiceCode.toLowerCase() === courierServiceCode.toLowerCase()),
     ) ?? null
   );
-}
-
-/**
- * Resolve a single shipping quote — used server-side at order creation.
- *
- * The courier is required and must still be on offer: falling back to another
- * one would bill (and ship) something the customer did not choose.
- */
-export async function calculateShippingQuote(
-  input: ShippingRatesInput & { courierCode: string; courierServiceCode?: string },
-): Promise<ShippingRate> {
-  const rates = await getShippingRates(input);
-  const match = pickRate(rates, input.courierCode, input.courierServiceCode);
-  if (!match) throw new CourierUnavailableError();
-  return match;
 }
