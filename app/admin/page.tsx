@@ -116,12 +116,12 @@ export default function AdminDashboard() {
                       #{order.id.slice(0, 8)}
                     </Link>
                   </td>
-                  <td>{order.profile?.full_name ?? "—"}</td>
+                  <td>{order.shipping_address?.full_name ?? order.profile?.full_name ?? "—"}</td>
                   <td>{formatPrice(order.total)}</td>
                   <td>
                     <span className={`badge badge-${order.status}`}>{order.status}</span>
                   </td>
-                  <td>{new Date(order.created_at).toLocaleDateString()}</td>
+                  <td>{new Date(order.created_at).toLocaleDateString("id-ID")}</td>
                 </tr>
               ))}
             </tbody>
@@ -135,7 +135,8 @@ export default function AdminDashboard() {
           grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
           gap: 18px;
         }
-        .stat-card {
+        /* Global: most cards are a <Link>, which scoped styles do not reach. */
+        :global(.stat-card) {
           padding: 22px;
           display: flex;
           align-items: center;
