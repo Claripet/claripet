@@ -11,21 +11,21 @@ export function error(message: string, status = 400) {
 }
 
 /** 401 Unauthorized */
-export function unauthorized(message = "Unauthorized") {
+export function unauthorized(message = "Sesi Anda sudah berakhir. Silakan masuk lagi.") {
   return error(message, 401);
 }
 
 /** 403 Forbidden */
-export function forbidden(message = "Forbidden") {
+export function forbidden(message = "Anda tidak punya akses ke halaman ini.") {
   return error(message, 403);
 }
 
 /** 404 Not Found */
-export function notFound(message = "Not found") {
+export function notFound(message = "Data tidak ditemukan.") {
   return error(message, 404);
 }
 
 /** 500 Internal Server Error */
-export function serverError(message = "Internal server error") {
+export function serverError(message = "Terjadi gangguan di server. Coba lagi sebentar lagi.") {
   return error(message, 500);
 }

@@ -49,7 +49,7 @@ export const POST = withErrorHandling(async (req: Request) => {
     .eq("status", "active")
     .single();
 
-  if (!product) return error("Product not found", 404);
+  if (!product) return error("Produk ini tidak tersedia lagi", 404);
 
   const { data: size } = await supabase
     .from("product_sizes")
@@ -58,7 +58,7 @@ export const POST = withErrorHandling(async (req: Request) => {
     .eq("label", size_label)
     .single();
 
-  if (!size) return error("Size not found", 404);
+  if (!size) return error("Ukuran ini tidak tersedia lagi", 404);
 
   // Check existing cart item — if exists, increment
   const { data: existing } = await supabase

@@ -22,7 +22,7 @@ export const PATCH = withErrorHandling(
       .eq("user_id", user.id)
       .single();
 
-    if (!item) return notFound("Cart item not found");
+    if (!item) return notFound("Barang ini sudah tidak ada di keranjang");
 
     const stock = (item.size as any)?.stock ?? 0;
     if (qty > stock) {

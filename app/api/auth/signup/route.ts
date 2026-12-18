@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createEmailLinkClient } from "@/lib/supabase/emailLinks";
 import { getClientIp } from "@/lib/helpers/clientIp";
 import { signupSchema } from "@/lib/validators/auth";
 import { ok, error } from "@/lib/helpers/response";
@@ -6,12 +6,13 @@ import { withErrorHandling } from "@/lib/helpers/handler";
 import { rateLimit } from "@/lib/helpers/rateLimit";
 import { verifyTurnstile } from "@/lib/helpers/turnstile";
 import { logSecurityEvent } from "@/lib/helpers/securityLog";
+import { authMessage } from "@/lib/authMessages";
 
 export const POST = withErrorHandling(async (req: Request) => {
   // Rate Limit: 3 requests per minute
   const ip = getClientIp(req);
   if (ip !== "unknown" && !(await rateLimit(`signup_${ip}`, 3, 60 * 1000))) {
-    return error("Too many signup attempts. Please try again later.", 429);
+    return error("Terlalu banyak percobaan. Coba lagi dalam 1 menit.", 429);
   }
 
   const body = await req.json();
@@ -19,25 +20,25 @@ export const POST = withErrorHandling(async (req: Request) => {
 
   if (!(await verifyTurnstile(turnstileToken, ip))) {
     await logSecurityEvent("bot_check_failed", { route: "signup", ip });
-    return error("Bot verification failed. Please try again.", 400);
+    return error("Pemeriksaan keamanan gagal. Silakan coba lagi.", 400);
   }
 
-  const supabase = await createClient();
-  const { data, error: authError } = await supabase.auth.signUp({
+  const { error: authError } = await createEmailLinkClient().auth.signUp({
     email,
     password,
     options: {
       data: { full_name },
-      // Confirmation links must land on the callback route so the session
-      // is exchanged; without this Supabase uses the project Site URL and
-      // the code arrives on a page that cannot consume it.
-      emailRedirectTo: `${new URL(req.url).origin}/api/auth/callback?next=%2F`,
+      // The page that finishes signing in. Without this Supabase sends the
+      // customer to the home page, which cannot.
+      emailRedirectTo: `${new URL(req.url).origin}/auth/confirm`,
     },
   });
 
   if (authError) {
-    return error(authError.message, 400);
+    return error(authMessage(authError.code, "Pendaftaran gagal. Silakan coba lagi."), 400);
   }
 
-  return ok({ user: data.user }, 201);
+  // Supabase's answer is left out: its user object differs for an email that
+  // is already registered, which would let anyone look up who has an account.
+  return ok({ sent: true }, 201);
 });

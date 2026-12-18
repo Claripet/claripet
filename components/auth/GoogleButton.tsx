@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 
 /** Google "G" multicolor logo as inline SVG. */
@@ -46,6 +46,16 @@ export function GoogleButton({
   const { signInWithGooglePopup } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Pressing Back on Google's page can bring this one back exactly as it was
+  // left, with the button still waiting.
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) setLoading(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
 
   const handleClick = async () => {
     setError(null);

@@ -1,24 +1,16 @@
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
+import { safeRedirectPath } from "@/lib/safeRedirect";
 
 /**
- * OAuth / email-confirmation callback.
+ * Google sign-in callback. Links in our emails land on /auth/confirm instead.
  *
  * Supabase redirects here with either:
- *   ?code=...                 — PKCE flow (Google sign-in, password recovery)
- *   ?token_hash=...&type=...  — email link flow (signup confirm, magic link)
+ *   ?code=...                 — PKCE flow (Google sign-in)
+ *   ?token_hash=...&type=...  — an email template that links here directly
  *   ?error=...                — the provider or Supabase rejected the attempt
- *
- * Security: the `next` parameter is validated to be a same-origin relative
- * path to prevent open-redirect attacks (e.g. ?next=https://evil.com).
  */
-
-/** Accept only relative paths that start with / and contain no protocol. */
-function isSafeRedirectPath(value: string): boolean {
-  // Must start with a single slash (not //host or protocol://)
-  return /^\/[^/\\]/.test(value) || value === "/";
-}
 
 /**
  * The public base URL to redirect back to.
@@ -43,28 +35,28 @@ export async function GET(request: NextRequest) {
   const code = searchParams.get("code");
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
-  const providerError =
-    searchParams.get("error_description") ?? searchParams.get("error");
-  const rawNext = searchParams.get("next") ?? "/";
+  const providerError = searchParams.get("error_code") ?? searchParams.get("error");
+  const next = safeRedirectPath(searchParams.get("next"));
 
-  // Sanitise: fall back to "/" if the value is not a safe relative path
-  const next = isSafeRedirectPath(rawNext) ? rawNext : "/";
+  // Only a code goes into the URL; the pages turn it into text
+  // (lib/authMessages.ts). The detail is for the logs.
+  const failure = (reason: string | undefined, detail?: string | null) => {
+    console.warn("[auth callback] sign-in failed", JSON.stringify({ reason, detail }).slice(0, 300));
+    return NextResponse.redirect(
+      next === "/reset-password"
+        ? `${base}/forgot-password?error=reset_link_expired`
+        : `${base}/login?error=${encodeURIComponent(reason ?? "link_failed")}`,
+    );
+  };
 
-  const failure = (reason: string) =>
-    NextResponse.redirect(`${base}/login?error=${encodeURIComponent(reason)}`);
-
-  // The provider (or Supabase) already rejected this attempt — surface why.
-  if (providerError) return failure(providerError);
-
-  if (!code && !tokenHash) {
-    return failure("Missing authentication code. Please sign in again.");
-  }
+  if (providerError) return failure(providerError, searchParams.get("error_description"));
+  if (!code && !tokenHash) return failure("no_code");
 
   const supabase = await createClient();
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (error) return failure(error.message);
+    if (error) return failure(error.code, error.message);
     return NextResponse.redirect(`${base}${next}`);
   }
 
@@ -72,6 +64,6 @@ export async function GET(request: NextRequest) {
     type: type ?? "email",
     token_hash: tokenHash!,
   });
-  if (error) return failure(error.message);
+  if (error) return failure(error.code, error.message);
   return NextResponse.redirect(`${base}${next}`);
 }

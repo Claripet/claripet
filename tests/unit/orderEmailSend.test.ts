@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { send, state } = vi.hoisted(() => ({
   send: vi.fn(),
-  state: { customerEmail: "budi@example.com" as string | null, claimed: false },
+  state: { customerEmail: "budi@example.com" as string | null, claimed: false, owner: "user-1" as string | null },
 }));
 
 const row = {
@@ -24,10 +24,12 @@ vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () => ({
     auth: {
       admin: {
-        getUserById: async () =>
-          state.customerEmail
+        getUserById: async (id: string | null) => {
+          if (!id) throw new Error("Expected parameter to be UUID but is not");
+          return state.customerEmail
             ? { data: { user: { email: state.customerEmail, user_metadata: {} } }, error: null }
-            : { data: { user: null }, error: { message: "not found" } },
+            : { data: { user: null }, error: { message: "not found" } };
+        },
       },
     },
     from: () => ({
@@ -43,7 +45,7 @@ vi.mock("@/lib/supabase/admin", () => ({
                 maybeSingle: async () => {
                   if (state.claimed) return { data: null, error: null };
                   state.claimed = true;
-                  return { data: row, error: null };
+                  return { data: { ...row, user_id: state.owner }, error: null };
                 },
               }),
             }),
@@ -62,6 +64,7 @@ describe("sending order emails", () => {
   beforeEach(() => {
     state.customerEmail = "budi@example.com";
     state.claimed = false;
+    state.owner = "user-1";
     send.mockReset().mockResolvedValue(undefined);
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -84,6 +87,12 @@ describe("sending order emails", () => {
 
   it("still tells the shop when the customer has no email address", async () => {
     state.customerEmail = null;
+    await queueOrderEmail(row.id, "paid");
+    expect(sentTo()).toEqual([ORDER_EMAIL_REPLY_TO]);
+  });
+
+  it("still tells the shop when the customer's account was deleted", async () => {
+    state.owner = null;
     await queueOrderEmail(row.id, "paid");
     expect(sentTo()).toEqual([ORDER_EMAIL_REPLY_TO]);
   });

@@ -7,13 +7,8 @@ import { useAuth } from "@/context/AuthContext";
 import { Icon } from "@/components/icons";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { GoogleButton } from "@/components/auth/GoogleButton";
-import { Turnstile } from "@/components/auth/Turnstile";
-
-/** Accept only relative paths to prevent open-redirect attacks. */
-function safeRedirectPath(value: string | null): string {
-  if (!value) return "/";
-  return /^\/[^/\\]/.test(value) || value === "/" ? value : "/";
-}
+import { BOT_CHECK_PENDING, useTurnstile } from "@/components/auth/Turnstile";
+import { safeRedirectPath } from "@/lib/safeRedirect";
 
 function SignupForm() {
   const router = useRouter();
@@ -28,7 +23,7 @@ function SignupForm() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState("");
+  const botCheck = useTurnstile();
 
   useEffect(() => {
     if (user) router.replace(redirect);
@@ -49,17 +44,21 @@ function SignupForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setLoading(true);
 
     if (password.length < 8) {
       setError("Kata sandi minimal harus 8 karakter");
-      setLoading(false);
+      return;
+    }
+    if (!botCheck.ready) {
+      setError(BOT_CHECK_PENDING);
       return;
     }
 
-    const { error: err } = await signUp(email, password, fullName, turnstileToken);
+    setLoading(true);
+    const { error: err } = await signUp(email, password, fullName, botCheck.token);
     if (err) {
       setError(err);
+      botCheck.renew();
       setLoading(false);
     } else {
       setSuccess(true);
@@ -77,6 +76,11 @@ function SignupForm() {
           <p className="muted">
             Kami telah mengirim tautan konfirmasi ke <strong>{email}</strong>. Klik
             tautan tersebut untuk mengaktifkan akun Anda.
+          </p>
+          <p className="auth-note">
+            Emailnya tidak ada? Cek folder spam. Kalau Anda sudah pernah mendaftar
+            dengan email ini, langsung <Link href="/login">masuk</Link> atau{" "}
+            <Link href="/forgot-password">atur ulang kata sandi</Link>.
           </p>
           <Link href="/login" className="btn btn-primary btn-block btn-lg" style={{ marginTop: 28 }}>
             Ke Halaman Masuk
@@ -125,7 +129,7 @@ function SignupForm() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder="nama@email.com"
             required
           />
         </div>
@@ -146,14 +150,14 @@ function SignupForm() {
               type="button"
               className="pw-toggle"
               onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
             >
               <Icon name={showPassword ? "eye-off" : "eye"} size={18} />
             </button>
           </div>
         </div>
 
-        <Turnstile onToken={setTurnstileToken} />
+        {botCheck.widget}
 
         <button
           type="submit"

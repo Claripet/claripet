@@ -24,9 +24,12 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
   const { user, loading: authLoading } = useAuth();
   const [slugs, setSlugs] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
+  // Keyed on the id: the user object changes once more when the profile
+  // arrives, and that loaded everything twice.
+  const userId = user?.id;
 
   const load = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setSlugs([]);
       setLoading(false);
       return;
@@ -41,7 +44,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [userId]);
 
   useEffect(() => {
     if (!authLoading) {

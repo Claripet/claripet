@@ -1,11 +1,8 @@
 # Supabase Migrations
 
-Run these in your Supabase project's **SQL Editor** in order:
-
-1. `001_schema.sql` — Tables, enums, indexes
-2. `002_rls.sql` — Row-Level Security policies + profile auto-create trigger
-3. `003_functions.sql` — Atomic order creation, stock restore, updated_at triggers
-4. `004_seed.sql` — Seed categories, products, sizes, and articles
+Run every file in this folder in your Supabase project's **SQL Editor**, in
+number order. There is no migration table: the header of each file says what it
+does and whether it has to run before or after the code is deployed.
 
 ## After seeding: create an admin
 

@@ -3,14 +3,14 @@ import { test, expect } from "@playwright/test";
 test.describe("auth flow", () => {
   test("signup page renders", async ({ page }) => {
     await page.goto("/signup");
-    await expect(page.getByRole("heading", { name: /create an account/i })).toBeVisible();
-    await expect(page.getByLabel("Full Name")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /buat akun/i })).toBeVisible();
+    await expect(page.getByLabel("Nama Lengkap")).toBeVisible();
     await expect(page.getByLabel("Email")).toBeVisible();
   });
 
   test("login page renders", async ({ page }) => {
     await page.goto("/login");
-    await expect(page.getByRole("heading", { name: /welcome back/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /selamat datang kembali/i })).toBeVisible();
     await expect(page.getByLabel("Email")).toBeVisible();
   });
 
@@ -27,5 +27,5 @@ test.describe("auth flow", () => {
   //   await page.fill("[name=email]", `t+${Date.now()}@example.com`);
   //   await page.fill("[name=password]", "password123");
   //   await page.click("button[type=submit]");
-  //   await expect(page.getByText(/check your email/i)).toBeVisible();
+  //   await expect(page.getByText(/periksa email anda/i)).toBeVisible();
 });

@@ -35,7 +35,7 @@ export function ProductView({
   /** Admin-published reviews linked to this product. */
   reviews?: Review[];
 }) {
-  const { user } = useAuth();
+  const userId = useAuth().user?.id;
   const cart = useCart();
   const { flyToCart } = useFlyToCart();
   const { slugs, toggle } = useWishlist();
@@ -122,14 +122,14 @@ export function ProductView({
 
   // Track Recently Viewed
   useEffect(() => {
-    if (user) {
+    if (userId) {
       fetch("/api/recently-viewed", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ product_slug: product.slug }),
       }).catch(console.error);
     }
-  }, [user, product.slug]);
+  }, [userId, product.slug]);
 
   const photos = product.images ?? [];
   const hasPhotos = photos.length > 0;

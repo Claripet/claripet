@@ -27,11 +27,10 @@ export const GET = withErrorHandling(
     if (dbError) return error(dbError.message, 500);
     if (!data) return notFound("Order not found");
 
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", data.user_id)
-      .maybeSingle();
+    // user_id is null when the customer's account was deleted (027).
+    const { data: profile } = data.user_id
+      ? await supabase.from("profiles").select("full_name").eq("id", data.user_id).maybeSingle()
+      : { data: null };
 
     return ok({ ...data, profile });
   },

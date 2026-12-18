@@ -98,7 +98,7 @@ export default function ResetPasswordPage() {
               type="button"
               className="pw-toggle"
               onClick={() => setShowPassword((v) => !v)}
-              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
             >
               <Icon name={showPassword ? "eye-off" : "eye"} size={18} />
             </button>

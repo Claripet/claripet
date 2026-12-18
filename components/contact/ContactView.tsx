@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Image from "next/image";
 import { Icon } from "@/components/icons";
 import { BannerDecor } from "@/components/BannerDecor";
-import { Turnstile } from "@/components/auth/Turnstile";
+import { BOT_CHECK_PENDING, useTurnstile } from "@/components/auth/Turnstile";
 import { SOCIAL_LINKS } from "@/lib/social";
 
 const WHATSAPP = "62881080963188";
@@ -52,7 +52,7 @@ export function ContactView() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [subject, setSubject] = useState("");
   const [activeInquiry, setActiveInquiry] = useState<number | null>(null);
-  const [turnstileToken, setTurnstileToken] = useState("");
+  const botCheck = useTurnstile();
   const formRef = useRef<HTMLFormElement>(null);
 
   function selectInquiry(topic: string) {
@@ -221,6 +221,10 @@ export function ContactView() {
               ref={formRef}
               onSubmit={async (e) => {
                 e.preventDefault();
+                if (!botCheck.ready) {
+                  setSubmitError(BOT_CHECK_PENDING);
+                  return;
+                }
                 setSubmitError(null);
                 const form = e.currentTarget;
                 const data = new FormData(form);
@@ -234,7 +238,7 @@ export function ContactView() {
                       email: data.get("email"),
                       subject: data.get("subject"),
                       message: data.get("message"),
-                      turnstileToken,
+                      turnstileToken: botCheck.token,
                     }),
                   });
                   const json = await res.json();
@@ -247,6 +251,7 @@ export function ContactView() {
                 } catch (err) {
                   setSubmitError(err instanceof Error ? err.message : "Gagal mengirim pesan.");
                 } finally {
+                  botCheck.renew();
                   setSending(false);
                 }
               }}
@@ -258,7 +263,7 @@ export function ContactView() {
                 </label>
                 <label className="cf-field">
                   <span>Email <b>*</b></span>
-                  <input required type="email" name="email" placeholder="your@email.com" />
+                  <input required type="email" name="email" placeholder="nama@email.com" />
                 </label>
               </div>
               <label className="cf-field">
@@ -274,7 +279,7 @@ export function ContactView() {
                 <span>Pesan <b>*</b></span>
                 <textarea required name="message" rows={5} placeholder="Bagaimana kami bisa membantu?" />
               </label>
-              <Turnstile onToken={setTurnstileToken} />
+              {botCheck.widget}
 
               <button type="submit" className="btn btn-primary btn-lg" disabled={sending}>
                 <Icon name="arrowRight" size={18} /> {sending ? "Mengirim..." : "Kirim Pesan"}

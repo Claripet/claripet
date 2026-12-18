@@ -18,7 +18,7 @@ export const GET = withErrorHandling(
       .eq("user_id", user.id)
       .single();
 
-    if (!data) return notFound("Address not found");
+    if (!data) return notFound("Alamat tidak ditemukan");
     return ok(data);
   },
 );
@@ -48,7 +48,7 @@ export const PUT = withErrorHandling(
       .single();
 
     if (dbError) return error(dbError.message, 500);
-    if (!data) return notFound("Address not found");
+    if (!data) return notFound("Alamat tidak ditemukan");
     return ok(data);
   },
 );

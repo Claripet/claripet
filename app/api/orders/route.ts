@@ -56,6 +56,9 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
 
 const CART_CHANGED = "Harga, stok, atau isi keranjang berubah. Cek lagi totalnya sebelum membayar.";
 
+// An unpaid order holds its stock until it expires (up to 3 hours, 022).
+const MAX_UNPAID_ORDERS = 5;
+
 /** What the customer should read when create_order_from_cart refuses, or null if it simply failed. */
 function refusalMessage(raw: string | undefined): string | null {
   if (raw?.includes("CART_EMPTY")) return "Keranjang kosong";
@@ -87,6 +90,18 @@ export const POST = withErrorHandling(async (req: Request) => {
 
   const supabase = await createClient();
 
+  const { count: unpaid } = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("user_id", user.id)
+    .eq("status", "pending");
+  if ((unpaid ?? 0) >= MAX_UNPAID_ORDERS) {
+    return error(
+      `Anda punya ${unpaid} pesanan yang belum dibayar. Bayar dulu lewat menu My Orders, atau tunggu sampai kedaluwarsa (paling lama 3 jam).`,
+      429,
+    );
+  }
+
   // Resolve shipping address
   let shippingAddress: Record<string, string | number>;
 
@@ -100,13 +115,13 @@ export const POST = withErrorHandling(async (req: Request) => {
       .eq("user_id", user.id)
       .single();
 
-    if (!addr) return error("Address not found", 404);
+    if (!addr) return error("Alamat tidak ditemukan", 404);
     if (!addr.area_name || !addr.area_id) {
       return error("Lengkapi kecamatan untuk alamat ini dulu.", 400);
     }
     shippingAddress = addr;
   } else {
-    return error("Shipping address is required", 400);
+    return error("Isi alamat pengiriman dulu", 400);
   }
 
   // Subtotal and parcel weight come from the server-side cart, priced and

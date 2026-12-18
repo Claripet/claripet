@@ -16,13 +16,13 @@ const isDev = process.env.NODE_ENV !== "production";
 const scriptSrc = [
   "script-src 'self' 'unsafe-inline'",
   isDev ? "'unsafe-eval' blob:" : "",
-  "https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/client https://challenges.cloudflare.com https://www.googletagmanager.com",
+  "https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/client https://challenges.cloudflare.com https://static.cloudflareinsights.com https://www.googletagmanager.com",
 ]
   .filter(Boolean)
   .join(" ");
 
 const connectSrc = [
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/ https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://tiles.openfreemap.org",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/ https://challenges.cloudflare.com https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://tiles.openfreemap.org",
   isDev ? "ws://localhost:* http://localhost:*" : "",
 ]
   .filter(Boolean)
@@ -42,7 +42,7 @@ const securityHeaders = [
   // Geolocation stays on for this origin: the checkout map's "Gunakan lokasi saya".
   {
     key: "Permissions-Policy",
-    value: "camera=(), microphone=(), geolocation=(self), interest-cohort=()",
+    value: "camera=(), microphone=(), geolocation=(self)",
   },
   // Content Security Policy
   // - Supabase realtime uses wss:// and https://
@@ -55,7 +55,7 @@ const securityHeaders = [
     value: [
       "default-src 'self'",
       // Scripts: own origin + Midtrans Snap widget + Google Identity Services
-      // + Google tag (gtag.js) (+ eval/blob in dev for HMR)
+      // + Google tag (gtag.js) + Cloudflare Web Analytics (+ eval/blob in dev for HMR)
       scriptSrc,
       // Styles: own origin + inline styles (Tailwind generates inline styles in some cases) + Google GSI styles
       "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",

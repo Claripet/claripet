@@ -1,29 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { Icon } from "@/components/icons";
 import { AuthShell } from "@/components/auth/AuthShell";
-import { Turnstile } from "@/components/auth/Turnstile";
+import { BOT_CHECK_PENDING, useTurnstile } from "@/components/auth/Turnstile";
+import { authMessage } from "@/lib/authMessages";
 
-export default function ForgotPasswordPage() {
+function ForgotPasswordForm() {
   const { requestPasswordReset } = useAuth();
+  // ?error=<code> when a reset link from an email could not be used.
+  const linkError = useSearchParams().get("error");
 
   const [email, setEmail] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(linkError ? authMessage(linkError) : null);
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState("");
+  const botCheck = useTurnstile();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!botCheck.ready) {
+      setError(BOT_CHECK_PENDING);
+      return;
+    }
     setError(null);
     setLoading(true);
 
-    const { error: err } = await requestPasswordReset(email, turnstileToken);
+    const { error: err } = await requestPasswordReset(email, botCheck.token);
     if (err) {
       setError(err);
+      botCheck.renew();
       setLoading(false);
     } else {
       setSent(true);
@@ -73,13 +82,13 @@ export default function ForgotPasswordPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
+            placeholder="nama@email.com"
             required
             autoFocus
           />
         </div>
 
-        <Turnstile onToken={setTurnstileToken} />
+        {botCheck.widget}
 
         <button
           type="submit"
@@ -94,5 +103,13 @@ export default function ForgotPasswordPage() {
         Ingat kata sandi Anda? <Link href="/login">Masuk</Link>
       </p>
     </AuthShell>
+  );
+}
+
+export default function ForgotPasswordPage() {
+  return (
+    <Suspense fallback={<main className="section"><div className="wrap center">Memuat…</div></main>}>
+      <ForgotPasswordForm />
+    </Suspense>
   );
 }

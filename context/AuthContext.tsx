@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { authMessage } from "@/lib/authMessages";
 import type { User, Session } from "@supabase/supabase-js";
 
 interface Profile {
@@ -79,12 +80,12 @@ async function postAuthJson<T>(path: string, body: unknown): Promise<{ data: T |
     });
     const json = await res.json();
     if (!res.ok || !json.success) {
-      return { data: null, error: json.error || "Something went wrong. Please try again." };
+      return { data: null, error: json.error || "Terjadi kendala. Silakan coba lagi." };
     }
     return { data: json.data as T, error: null };
   } catch (err) {
     console.error(`[auth] ${path} request failed`, err);
-    return { data: null, error: "Something went wrong. Please check your connection and try again." };
+    return { data: null, error: "Tidak bisa terhubung. Cek koneksi Anda, lalu coba lagi." };
   }
 }
 
@@ -269,10 +270,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         provider: "google",
         options: {
           redirectTo: `${authOrigin()}/api/auth/callback?next=${next}`,
-          queryParams: { access_type: "offline", prompt: "consent" },
+          queryParams: { prompt: "select_account" },
         },
       });
-      if (error) return { error: error.message };
+      if (error) return { error: authMessage(error.code, "Gagal memulai proses masuk dengan Google.") };
       return { error: null };
     },
     [supabase],
@@ -293,7 +294,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
    */
   const signInWithGooglePopup = useCallback(
     async (redirectPath = "/") => {
-      if (typeof window === "undefined") return { error: "No browser window" };
+      if (typeof window === "undefined") return { error: null };
 
       // Opened synchronously, before any await: a window.open() that follows an
       // await is no longer attributable to the click and popup blockers kill it.
@@ -305,7 +306,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
 
       if (!popup) {
-        return { error: "Popup diblokir browser. Izinkan popup untuk situs ini, lalu coba lagi." };
+        // Popups blocked, common in in-app browsers: same journey in this window.
+        const { error } = await signInWithGoogle(redirectPath);
+        // Without an error the page is already on its way to Google, and the
+        // caller must not navigate anywhere else.
+        return error ? { error } : new Promise<never>(() => {});
       }
 
       const { data, error } = await supabase.auth.signInWithOAuth({
@@ -323,7 +328,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (error || !data?.url) {
         popup.close();
-        return { error: error?.message ?? "Gagal memulai proses masuk dengan Google." };
+        return { error: authMessage(error?.code, "Gagal memulai proses masuk dengan Google.") };
       }
 
       popup.location.href = data.url;
@@ -368,7 +373,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await refreshUser();
       return { error: null };
     },
-    [supabase, refreshUser],
+    [supabase, refreshUser, signInWithGoogle],
   );
 
   const requestPasswordReset = useCallback(
@@ -382,7 +387,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updatePassword = useCallback(
     async (password: string) => {
       const { error } = await supabase.auth.updateUser({ password });
-      if (error) return { error: error.message };
+      if (error) {
+        return {
+          error: authMessage(
+            error.code,
+            error.name === "AuthSessionMissingError"
+              ? "Tautan reset sudah tidak berlaku. Minta tautan baru lewat halaman Lupa Kata Sandi."
+              : "Kata sandi gagal diperbarui. Silakan coba lagi.",
+          ),
+        };
+      }
       // Changing the password should not leave other devices/sessions
       // signed in. scope: "others" revokes every session except this one
       // and needs no admin/service-role client — it uses the current

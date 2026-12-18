@@ -109,7 +109,8 @@ export interface DBOrderItem {
 
 export interface DBOrder {
   id: string;
-  user_id: string;
+  /** null once the customer's account is deleted. */
+  user_id: string | null;
   status: OrderStatus;
   subtotal: number;
   shipping_fee: number;

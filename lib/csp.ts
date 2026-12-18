@@ -59,7 +59,7 @@ export async function buildStrictCsp(nonce: string): Promise<string> {
     "script-src 'self'",
     `'nonce-${nonce}'`,
     gaHash ? `'sha256-${gaHash}'` : "",
-    "https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/client https://challenges.cloudflare.com https://www.googletagmanager.com",
+    "https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/client https://challenges.cloudflare.com https://static.cloudflareinsights.com https://www.googletagmanager.com",
   ]
     .filter(Boolean)
     .join(" ");
@@ -70,7 +70,7 @@ export async function buildStrictCsp(nonce: string): Promise<string> {
     "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
     "img-src 'self' data: https://*.supabase.co https://api.sandbox.midtrans.com https://api.midtrans.com https://*.googleusercontent.com https://lh3.googleusercontent.com blob: https://tiles.openfreemap.org",
     "font-src 'self' https://fonts.gstatic.com",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/ https://challenges.cloudflare.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://tiles.openfreemap.org",
+    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/gsi/ https://challenges.cloudflare.com https://cloudflareinsights.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://tiles.openfreemap.org",
     "frame-src 'self' https://app.sandbox.midtrans.com https://app.midtrans.com https://accounts.google.com/ https://challenges.cloudflare.com",
     "frame-ancestors 'self'",
     "worker-src 'self' blob:",

@@ -19,7 +19,7 @@ export const createOrderSchema = z.object({
       street: z.string().min(1).max(300),
       city: z.string().min(1).max(100),
       province: z.string().min(1).max(100),
-      postal_code: z.string().min(4).max(10),
+      postal_code: z.string().min(4, "Kode pos tidak valid (4-10 digit)").max(10, "Kode pos tidak valid (4-10 digit)"),
       area_name: z.string().trim().min(1, "Pilih kecamatan").max(200),
       area_id: z.string().trim().regex(/^[A-Z0-9]{6,64}$/, "Pilih kecamatan"),
       // Pinned map location; required only for instant couriers (Grab).

@@ -17,12 +17,12 @@ export default function PrivacyPolicyPage() {
     <LegalView
       title="Kebijakan Privasi"
       intro="Di ClariPet, kami menghargai dan menjaga privasi setiap pelanggan. Kebijakan Privasi ini menjelaskan bagaimana kami mengumpulkan, menggunakan, menyimpan, dan melindungi informasi yang diberikan saat Anda menggunakan website maupun layanan ClariPet. Dengan menggunakan website ClariPet, Anda dianggap telah memahami dan menyetujui kebijakan yang dijelaskan di bawah ini."
-      updated="Juni 2026"
+      updated="Desember 2026"
       sections={[
         {
           heading: "Informasi Yang Kami Kumpulkan",
           body: [
-            "Saat Anda melakukan pembelian, membuat akun, menghubungi kami, berlangganan newsletter, atau menggunakan layanan yang tersedia di website ClariPet, kami dapat mengumpulkan informasi seperti:",
+            "Saat Anda melakukan pembelian, membuat akun, menghubungi kami, atau menggunakan layanan yang tersedia di website ClariPet, kami dapat mengumpulkan informasi seperti:",
             "• Nama lengkap\n• Nomor telepon\n• Alamat email\n• Alamat pengiriman\n• Informasi pesanan\n• Riwayat transaksi\n• Informasi akun pelanggan\n• Informasi profil hewan peliharaan yang disimpan secara sukarela oleh pelanggan\n• Informasi lain yang secara sukarela Anda berikan kepada kami",
             "Kami hanya mengumpulkan informasi yang diperlukan untuk menjalankan layanan dan meningkatkan pengalaman pelanggan.",
           ],
@@ -43,10 +43,10 @@ export default function PrivacyPolicyPage() {
           ],
         },
         {
-          heading: "Newsletter dan Komunikasi Pemasaran",
+          heading: "Email dari ClariPet",
           body: [
-            "Apabila pelanggan memilih untuk berlangganan newsletter atau komunikasi pemasaran dari ClariPet, kami dapat mengirimkan informasi mengenai produk baru, promo, penawaran khusus, dan artikel Pet Care Journal.",
-            "Pelanggan dapat berhenti berlangganan kapan saja melalui tautan unsubscribe yang tersedia atau dengan menghubungi tim ClariPet.",
+            "Kami mengirim email yang berkaitan dengan akun dan pesanan Anda, seperti konfirmasi pendaftaran, bukti pembayaran, dan nomor resi.",
+            "Saat ini kami tidak mengirim newsletter atau email promosi. Jika nanti tersedia, kami akan meminta persetujuan Anda terlebih dahulu, dan Anda dapat berhenti berlangganan kapan saja.",
           ],
         },
         {
@@ -91,7 +91,9 @@ export default function PrivacyPolicyPage() {
         {
           heading: "Hak Pelanggan",
           body: [
-            "Pelanggan berhak untuk: Meminta pembaruan data yang tidak akurat, Meminta koreksi informasi yang diberikan, Mengubah informasi akun, Berhenti menerima komunikasi pemasaran, dan Menghubungi kami terkait penggunaan data pribadi.",
+            "Pelanggan berhak untuk:",
+            "• Meminta salinan data pribadi yang kami simpan\n• Meminta koreksi atau pembaruan data yang tidak akurat\n• Meminta penghapusan akun dan data pribadi\n• Menarik persetujuan yang pernah diberikan\n• Menanyakan bagaimana data pribadi digunakan",
+            "Setelah akun dihapus, catatan pesanan beserta nama dan alamat pengirimannya tetap kami simpan selama diwajibkan oleh peraturan yang berlaku, misalnya untuk pembukuan dan pajak.",
             "Untuk permintaan terkait data pribadi, pelanggan dapat menghubungi tim ClariPet melalui halaman Contact Us.",
           ],
         },

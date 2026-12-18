@@ -15,6 +15,7 @@ const { state, getRates, rateLimit, adminRpc } = vi.hoisted(() => {
     ordersCreated: 0,
     orderError: null as string | null,
     cart: [] as unknown[],
+    unpaid: 0,
   };
   return {
     state,
@@ -74,7 +75,10 @@ vi.mock("@/lib/supabase/server", () => ({
         eq: () =>
           table === "cart_items"
             ? Promise.resolve({ data: state.cart, error: null })
-            : { single: async () => ({ data: { id: "order-1" } }) },
+            : {
+                single: async () => ({ data: { id: "order-1" } }),
+                eq: async () => ({ count: state.unpaid, error: null }),
+              },
       }),
     }),
   }),
@@ -130,6 +134,7 @@ describe("paid ongkir lookups at order creation", () => {
     state.ordersCreated = 0;
     state.orderError = null;
     state.cart = [line()];
+    state.unpaid = 0;
     adminRpc.mockClear();
     rateLimit.mockReset().mockResolvedValue(true);
     getRates.mockReset().mockResolvedValue([
@@ -157,6 +162,18 @@ describe("paid ongkir lookups at order creation", () => {
       "create_order_from_cart",
       expect.objectContaining({ p_user_id: "user-1", p_shipping_fee: 11000, p_courier_code: "jne" }),
     );
+  });
+
+  it("refuses a sixth unpaid order, before paying for a lookup", async () => {
+    state.unpaid = 5;
+    const res = await order();
+    expect(res.status).toBe(429);
+    expect((await res.json()).error).toMatch(/5 pesanan yang belum dibayar/);
+    expect(getRates).not.toHaveBeenCalled();
+    expect(state.ordersCreated).toBe(0);
+
+    state.unpaid = 4;
+    expect((await order()).status).toBe(201);
   });
 
   it("does not pay again for repeated orders with a courier that does not exist", async () => {
@@ -208,6 +225,7 @@ describe("the customer is billed what they saw", () => {
     state.ordersCreated = 0;
     state.orderError = null;
     state.cart = [line()];
+    state.unpaid = 0;
     adminRpc.mockClear();
     rateLimit.mockReset().mockResolvedValue(true);
     getRates.mockReset().mockResolvedValue([

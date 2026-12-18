@@ -12,11 +12,11 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   return (
     <main className="auth-page">
       <Link href="/" className="back-home">
-        <Icon name="arrow-left" size={16} /> Back to home
+        <Icon name="arrow-left" size={16} /> Kembali ke beranda
       </Link>
 
       <div className="auth-center">
-        <Link href="/" className="auth-logo-link" aria-label="ClariPet home">
+        <Link href="/" className="auth-logo-link" aria-label="Beranda ClariPet">
           <Image src="/brand/logo-dark.png" alt="ClariPet" width={128} height={41} className="object-contain" priority />
         </Link>
 
@@ -81,6 +81,7 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
           font-weight: 500;
           margin-bottom: 20px;
         }
+        .auth-error svg { flex-shrink: 0; }
         .auth-success {
           display: flex;
           align-items: center;
@@ -158,6 +159,8 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
         }
         .auth-footer a { color: var(--navy); font-weight: 600; }
         .auth-footer a:hover { text-decoration: underline; }
+        .auth-note { margin-top: 16px; font-size: 14px; color: var(--text-soft); }
+        .auth-note a { color: var(--navy); font-weight: 600; }
         .auth-divider {
           display: flex;
           align-items: center;

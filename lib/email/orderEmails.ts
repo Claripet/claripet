@@ -267,7 +267,10 @@ async function sendOrderEmailNow(orderId: string, kind: OrderEmailKind): Promise
   }
   if (!claimed) return;
 
-  const { data: userData, error: userError } = await supabase.auth.admin.getUserById(claimed.user_id);
+  // An order outlives the account that placed it (027); then there is nobody to write to.
+  const { data: userData, error: userError } = claimed.user_id
+    ? await supabase.auth.admin.getUserById(claimed.user_id)
+    : { data: null, error: null };
   const to = userData?.user?.email;
   const addr = (claimed.shipping_address ?? {}) as Record<string, string | undefined>;
   const customerName = addr.full_name || (userData?.user?.user_metadata?.full_name as string | undefined) || "Pelanggan ClariPet";
