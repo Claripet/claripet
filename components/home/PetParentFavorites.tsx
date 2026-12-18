@@ -1,8 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@/components/icons";
-import { getProduct } from "@/data/products";
 import dynamic from "next/dynamic";
+import { getAllProducts } from "@/lib/data";
 
 const FavoriteCardBody = dynamic(() => import("./FavoriteCardBody").then(m => m.FavoriteCardBody));
 
@@ -19,7 +19,9 @@ const FAVORITES = [
   { slug: "claripet-breath", img: "/images/features/favorite-everyday-essential.png", alt: "Everyday Essential", bg: "#f5f5f5" },
 ];
 
-export function PetParentFavorites() {
+export async function PetParentFavorites() {
+  const bySlug = new Map((await getAllProducts()).map((p) => [p.slug, p]));
+
   return (
     // Canvas, not a band: the deeper tone is reserved for the closing CTA, as
     // in the mockup. The product cards are white, so they still lift on their own.
@@ -37,7 +39,7 @@ export function PetParentFavorites() {
 
         <div className="favorites-grid">
           {FAVORITES.map((fav, i) => {
-            const p = getProduct(fav.slug);
+            const p = bySlug.get(fav.slug);
             if (!p) return null;
 
             return (

@@ -53,6 +53,8 @@ export function CollectionView({
 
   const petTypeFacet = useMemo(() => uniqueFacet(products, (p) => p.petType), [products]);
   const concernFacet = useMemo(() => uniqueFacet(products, (p) => p.concern), [products]);
+  // Without any reviews a rating filter can only empty the page.
+  const hasRatings = products.some((p) => p.reviews > 0);
 
   const filtered = useMemo(() => {
     let list = products.filter((p) => {
@@ -198,6 +200,7 @@ export function CollectionView({
               ))}
             </div>
 
+            {hasRatings && (
             <div className="filter-group">
               <div className="filter-group-title">Rating</div>
               {RATINGS.map((r) => (
@@ -215,6 +218,7 @@ export function CollectionView({
                 <button type="button" className="filter-clear" onClick={() => setMinRating(null)}>Semua Rating</button>
               )}
             </div>
+            )}
 
             <div className="filter-group">
               <div className="filter-group-title">Unggulan</div>
@@ -254,7 +258,7 @@ export function CollectionView({
                 <option value="featured">Terlaris</option>
                 <option value="price-low">Harga: Rendah ke Tinggi</option>
                 <option value="price-high">Harga: Tinggi ke Rendah</option>
-                <option value="rating">Rating Tertinggi</option>
+                {hasRatings && <option value="rating">Rating Tertinggi</option>}
               </select>
             </div>
 

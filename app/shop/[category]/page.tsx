@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { jsonLdScript } from "@/lib/seo";
-import { notFound } from "next/navigation";
-import { CATEGORIES } from "@/data/categories";
+import { notFound, permanentRedirect } from "next/navigation";
+import { CATEGORIES, menuCategory } from "@/data/categories";
 import {
   getCategoryBySlug,
   getProductsByCategory,
@@ -51,6 +51,10 @@ export default async function CollectionPage({
   params: Promise<{ category: string }>;
 }) {
   const { category: categorySlug } = await params;
+  // Product pages used to link to the database's own categories (/shop/hygiene).
+  if (menuCategory(categorySlug) !== categorySlug) {
+    permanentRedirect(`/shop/${menuCategory(categorySlug)}`);
+  }
   const category = await getCategoryBySlug(categorySlug);
   if (!category) notFound();
 

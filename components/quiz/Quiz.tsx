@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { Product } from "@/lib/types";
-import { getProduct } from "@/data/products";
 import {
   COMING_SOON,
   INTRO,
@@ -44,15 +43,19 @@ function asArray(value: unknown): string[] {
 function RecCard({
   refItem,
   variant,
+  products,
 }: {
   refItem: ProductRef;
   variant: "primary" | "companion";
+  products: Product[];
 }) {
   const cart = useCart();
   const { flyToCart } = useFlyToCart();
   const addRef = useRef<HTMLDivElement>(null);
 
-  const product: Product | undefined = refItem.comingSoon ? undefined : getProduct(refItem.slug);
+  const product: Product | undefined = refItem.comingSoon
+    ? undefined
+    : products.find((p) => p.slug === refItem.slug);
   const placeholder = refItem.comingSoon ? COMING_SOON[refItem.slug] : undefined;
 
   // A ref that points at neither a real product nor a placeholder is a data
@@ -133,7 +136,7 @@ function RecCard({
 
 /* ---------------------------------------------------------------- quiz --- */
 
-export function Quiz() {
+export function Quiz({ products }: { products: Product[] }) {
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
@@ -272,11 +275,11 @@ export function Quiz() {
         <div className="wrap quiz-shell quiz-result-shell">
           {primary ? (
             <>
-              <RecCard refItem={primary} variant="primary" />
+              <RecCard refItem={primary} variant="primary" products={products} />
               {companions.length > 0 && (
                 <div className="quiz-rec-companions">
                   {companions.map((ref) => (
-                    <RecCard key={`${ref.slug}|${ref.size ?? ""}`} refItem={ref} variant="companion" />
+                    <RecCard key={`${ref.slug}|${ref.size ?? ""}`} refItem={ref} variant="companion" products={products} />
                   ))}
                 </div>
               )}

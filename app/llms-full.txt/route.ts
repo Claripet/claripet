@@ -1,17 +1,20 @@
 import { NextResponse } from "next/server";
 import { SITE_URL } from "@/lib/site";
 import { CATEGORIES } from "@/data/categories";
-import { PRODUCTS } from "@/data/products";
+import { getAllProducts } from "@/lib/data";
 import { FAQS } from "@/data/faqs";
 
+// Live catalogue, refreshed hourly.
 export const dynamic = "force-static";
+export const revalidate = 3600;
 
 export async function GET() {
+  const products = await getAllProducts();
   const categoriesText = CATEGORIES.map((c) => 
     `### ${c.name}\nURL: ${SITE_URL}/shop/${c.slug}\nDescription: ${c.blurb}\n`
   ).join("\n");
 
-  const productsText = PRODUCTS.map((p) => {
+  const productsText = products.map((p) => {
     return `### ${p.name}
 - URL: ${SITE_URL}/product/${p.slug}
 - Category: ${p.categoryName}
@@ -45,7 +48,7 @@ ${categoriesText}
 
 ---
 
-## Full Product Catalog (${PRODUCTS.length} Products)
+## Full Product Catalog (${products.length} Products)
 ${productsText}
 
 ---
@@ -56,7 +59,7 @@ ${faqsText}
 ---
 
 ## Customer Service & Order Logistics
-- Shipping coverage: Nationwide delivery across Indonesia via Biteship-integrated couriers (JNE, J&T Express, SiCepat).
+- Shipping coverage: Nationwide delivery across Indonesia via JNE and J&T Express; Grab instant delivery for addresses near the store in Jakarta.
 - Payment Methods: Bank transfer (virtual account) and e-wallets, processed by the Midtrans payment gateway.
 - Return Policy Details: ${SITE_URL}/returns
 - Shipping Protocol: ${SITE_URL}/shipping

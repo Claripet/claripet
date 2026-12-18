@@ -58,6 +58,19 @@ export const CATEGORIES: Category[] = [
   },
 ];
 
+// The database splits two of the menu's categories in two.
+const MENU_SLUGS: Record<string, string> = {
+  hygiene: "hygiene-grooming",
+  grooming: "hygiene-grooming",
+  "beauty-coat-care": "fur-care-supplements",
+  "beauty-supplement": "fur-care-supplements",
+};
+
+/** The menu category that a database category is shown under. */
+export function menuCategory(slug: string): string {
+  return MENU_SLUGS[slug] ?? slug;
+}
+
 export function getCategory(slug: string): Category | undefined {
   return CATEGORIES.find((c) => c.slug === slug);
 }

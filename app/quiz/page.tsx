@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
 import { Quiz } from "@/components/quiz/Quiz";
+import { getAllProducts } from "@/lib/data";
+
+// Recommendations show live prices and ratings, refreshed every 5 minutes.
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "Quiz Rekomendasi Produk",
@@ -21,6 +25,6 @@ export const metadata: Metadata = {
   },
 };
 
-export default function QuizPage() {
-  return <Quiz />;
+export default async function QuizPage() {
+  return <Quiz products={await getAllProducts()} />;
 }

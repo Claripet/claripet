@@ -1,3 +1,4 @@
+import { getCategory, menuCategory } from "@/data/categories";
 import type { Product, ProductSize } from "@/lib/types";
 
 /**
@@ -43,15 +44,18 @@ function mapSizes(db: any): ProductSize[] {
 }
 
 export function mapDBProductToProduct(db: any): Product {
+  const category = menuCategory(db.category?.slug ?? "");
   return {
     slug: db.slug,
     name: db.name,
     subtitle: db.subtitle ?? "",
-    category: db.category?.slug ?? "",
-    categoryName: db.category?.name ?? "",
+    category,
+    categoryName: getCategory(category)?.name ?? db.category?.name ?? "",
     price: db.price,
-    rating: Number(db.rating ?? 0),
-    reviews: db.reviews_count ?? 0,
+    // products.rating and reviews_count are seeded marketing figures no customer
+    // ever gave. lib/data fills in the real ones from published reviews.
+    rating: 0,
+    reviews: 0,
     tone: db.tone ?? "sky",
     bestSeller: db.best_seller ?? false,
     sizes: mapSizes(db),

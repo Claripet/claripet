@@ -2,21 +2,19 @@
 import dynamic from "next/dynamic";
 import { jsonLdScript } from "@/lib/seo";
 import { Hero } from "@/components/home/Hero";
-// Async server component (reads reviews from Supabase), so it is imported
+// Async server components (they read Supabase), so they are imported
 // statically rather than through next/dynamic.
 import { CustomerReviews } from "@/components/home/CustomerReviews";
+import { PetParentFavorites } from "@/components/home/PetParentFavorites";
 import { SITE_URL } from "@/lib/site";
 import { SAME_AS } from "@/lib/social";
 
 // Prerendered at build, refreshed in the background every 5 minutes — the
-// Pet Parent Favorites shelf reads best sellers from the catalogue.
+// Pet Parent Favorites shelf reads prices and ratings from the catalogue.
 export const revalidate = 300;
 
 const ShopByCategory = dynamic(() =>
   import("@/components/home/ShopByCategory").then((mod) => mod.ShopByCategory),
-);
-const PetParentFavorites = dynamic(() =>
-  import("@/components/home/PetParentFavorites").then((mod) => mod.PetParentFavorites),
 );
 const WhyChoose = dynamic(() =>
   import("@/components/home/WhyChoose").then((mod) => mod.WhyChoose),

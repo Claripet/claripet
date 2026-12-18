@@ -44,7 +44,12 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
     qb = qb.in("slug", slugList);
     const { data, count, error: dbError } = await qb;
     if (dbError) return error(dbError.message, 500);
-    return ok({ products: data ?? [], total: count ?? 0, page: 1, limit: slugList.length });
+    return ok({
+      products: (data ?? []).map(mapDBProductToProduct),
+      total: count ?? 0,
+      page: 1,
+      limit: slugList.length,
+    });
   }
 
   // Filter by category slug

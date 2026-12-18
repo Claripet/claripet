@@ -10,7 +10,7 @@
 // cookie-bound one in `lib/supabase/server.ts` calls `cookies()`, which marks
 // every route that touches it dynamic and blocks static generation site-wide.
 import { createPublicClient as createClient } from "@/lib/supabase/public";
-import { PRODUCTS, getProduct as getStaticProduct, getProductsByCategory as getStaticProductsByCategory } from "@/data/products";
+import { PRODUCTS, getProduct as getStaticProduct } from "@/data/products";
 import { CATEGORIES, getCategory as getStaticCategory } from "@/data/categories";
 import { ARTICLES, getArticle as getStaticArticle, FEATURED_ARTICLE } from "@/data/articles";
 import { mapDBProductToProduct } from "@/lib/data/mapProduct";
@@ -20,8 +20,8 @@ import type { DBReview } from "@/lib/db-types";
 
 /**
  * The DB rows carry no merchandising facets (petType / concern) and sometimes
- * no images, so patch those from the static catalogue by slug. Without this the
- * shop filter renders empty Pet Type and Concern groups.
+ * no images or category, so patch those from the static catalogue by slug.
+ * Without this the shop filter renders empty Pet Type and Concern groups.
  */
 function hydrateFromStatic(p: Product): Product {
   const fallback = getStaticProduct(p.slug);
@@ -29,6 +29,10 @@ function hydrateFromStatic(p: Product): Product {
   if (!p.images?.length && fallback.images) p.images = fallback.images;
   if (!p.petType?.length && fallback.petType) p.petType = fallback.petType;
   if (!p.concern?.length && fallback.concern) p.concern = fallback.concern;
+  if (!p.category) {
+    p.category = fallback.category;
+    p.categoryName = fallback.categoryName;
+  }
   return p;
 }
 
@@ -38,22 +42,20 @@ const USE_DATABASE = Boolean(
 );
 
 /**
- * products.rating / reviews_count are seeded marketing figures that nothing
- * recomputes, so cards and the product header showed ratings no customer ever
- * gave. Replace them with the real published reviews (0 and 0 when there are
- * none, which the UI shows as "Belum ada ulasan").
+ * Adds the rating and number of published reviews. Both stay 0 when there are
+ * none or they cannot be read, which the UI shows as "Belum ada ulasan".
  */
 async function withRealReviewStats(products: Product[]): Promise<Product[]> {
+  const stats = new Map<string, { sum: number; count: number }>();
   try {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("reviews")
       .select("rating, product:products!inner(slug)")
       .eq("published", true);
-    if (error || !data) return products;
+    if (error) throw error;
 
-    const stats = new Map<string, { sum: number; count: number }>();
-    for (const row of data as unknown as { rating: number; product: { slug: string } | { slug: string }[] }[]) {
+    for (const row of (data ?? []) as unknown as { rating: number; product: { slug: string } | { slug: string }[] }[]) {
       const slug = Array.isArray(row.product) ? row.product[0]?.slug : row.product?.slug;
       if (!slug) continue;
       const cur = stats.get(slug) ?? { sum: 0, count: 0 };
@@ -61,13 +63,13 @@ async function withRealReviewStats(products: Product[]): Promise<Product[]> {
       cur.count += 1;
       stats.set(slug, cur);
     }
-    return products.map((p) => {
-      const st = stats.get(p.slug);
-      return { ...p, rating: st ? Math.round((st.sum / st.count) * 10) / 10 : 0, reviews: st?.count ?? 0 };
-    });
-  } catch {
-    return products;
+  } catch (err) {
+    console.error("[catalogue] could not load review ratings", err);
   }
+  return products.map((p) => {
+    const st = stats.get(p.slug);
+    return { ...p, rating: st ? Math.round((st.sum / st.count) * 10) / 10 : 0, reviews: st?.count ?? 0 };
+  });
 }
 
 // ----- PRODUCTS -----
@@ -104,9 +106,12 @@ export async function getProductBySlug(slug: string): Promise<Product | undefine
       .select("*, category:categories(*), sizes:product_sizes(label, price, stock), images:product_images(url, alt, sort_order)")
       .eq("slug", slug)
       .neq("status", "archived")
-      .single();
+      .maybeSingle();
 
-    if (error || !data) return getStaticProduct(slug);
+    if (error) return getStaticProduct(slug);
+    // The DB answered: this product is archived or never existed. Serving the
+    // bundled copy kept a product that is no longer sold on sale at its URL.
+    if (!data) return undefined;
 
     const [withStats] = await withRealReviewStats([hydrateFromStatic(mapDBProductToProduct(data))]);
     return withStats;
@@ -115,27 +120,11 @@ export async function getProductBySlug(slug: string): Promise<Product | undefine
   }
 }
 
+// Filtered here rather than by the database, which has no category of its own
+// for two of the menu pages (see menuCategory). Asking it for those found
+// nothing and fell back to the prices and stock of the last deploy.
 export async function getProductsByCategory(categorySlug: string): Promise<Product[]> {
-  if (!USE_DATABASE) return getStaticProductsByCategory(categorySlug);
-
-  try {
-    const supabase = createClient();
-
-    const { data, error } = await supabase
-      .from("products")
-      .select(
-        "*, category:categories!inner(*), sizes:product_sizes(label, price, stock), images:product_images(url, alt, sort_order)",
-      )
-      .eq("category.slug", categorySlug)
-      .neq("status", "archived")
-      .order("best_seller", { ascending: false });
-
-    if (error || !data?.length) return getStaticProductsByCategory(categorySlug);
-
-    return withRealReviewStats(data.map((db) => hydrateFromStatic(mapDBProductToProduct(db))));
-  } catch {
-    return getStaticProductsByCategory(categorySlug);
-  }
+  return (await getAllProducts()).filter((p) => p.category === categorySlug);
 }
 
 export async function getBestSellers(): Promise<Product[]> {
