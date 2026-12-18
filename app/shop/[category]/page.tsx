@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { jsonLdScript } from "@/lib/seo";
+import { jsonLdScript, sharePreview } from "@/lib/seo";
 import { notFound, permanentRedirect } from "next/navigation";
 import { CATEGORIES, menuCategory } from "@/data/categories";
 import {
@@ -29,19 +29,10 @@ export async function generateMetadata({
   if (!category) return {};
   return {
     title: `${category.name} Collection`,
-    description: category.blurb,
+    // Some categories have no text of their own yet.
+    description: category.blurb || `Belanja produk ${category.name} ClariPet untuk anjing & kucing.`,
     alternates: { canonical: `/shop/${category.slug}` },
-    openGraph: {
-      title: `${category.name} — ClariPet`,
-      description: category.blurb,
-      url: `/shop/${category.slug}`,
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${category.name} Collection`,
-      description: category.blurb,
-    },
+    ...sharePreview(`/shop/${category.slug}`),
   };
 }
 

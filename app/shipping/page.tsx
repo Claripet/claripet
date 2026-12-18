@@ -1,4 +1,5 @@
 ﻿import type { Metadata } from "next";
+import { sharePreview } from "@/lib/seo";
 import { LegalView } from "@/components/legal/LegalView";
 import { formatPrice } from "@/lib/format";
 import { FREE_SHIPPING_THRESHOLD, INSTANT_MAX_KM } from "@/lib/shipping";
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
   description:
     "Waktu pemrosesan, estimasi pengiriman, dan biaya ongkir untuk pesanan ClariPet ke seluruh Indonesia.",
   alternates: { canonical: "/shipping" },
+  ...sharePreview("/shipping"),
 };
 
 export default function ShippingPage() {

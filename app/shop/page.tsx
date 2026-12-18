@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { sharePreview } from "@/lib/seo";
 import Link from "next/link";
 import Image from "next/image";
 import { getAllProducts, getAllCategories, getBestSellers } from "@/lib/data";
@@ -20,19 +21,7 @@ export const metadata: Metadata = {
   description:
     "Belanja semua produk ClariPet untuk anjing & kucing — parfum, shampoo, perawatan kulit, bulu, mulut, dan kebersihan harian.",
   alternates: { canonical: "/shop" },
-  openGraph: {
-    title: "Shop Semua Produk Perawatan Hewan — ClariPet",
-    description:
-      "Belanja semua produk ClariPet untuk anjing & kucing — parfum, shampoo, perawatan kulit, bulu, mulut, dan kebersihan harian.",
-    url: "/shop",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "Shop Semua Produk Perawatan Hewan",
-    description:
-      "Belanja semua produk ClariPet untuk anjing & kucing — parfum, shampoo, perawatan kulit, bulu, mulut, dan kebersihan harian.",
-  },
+  ...sharePreview("/shop"),
 };
 
 export default async function ShopPage() {

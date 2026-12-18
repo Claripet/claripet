@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 /**
  * Shared SEO helpers.
  *
@@ -34,6 +36,26 @@ export function metaDescription(
   return `${cut.replace(/[,;:.\s]+$/, "")}…`;
 }
 
+/** The shop's own link picture: app/opengraph-image.jpg. */
+const SHOP_PICTURE = { url: "/opengraph-image.jpg", width: 1200, height: 630, alt: "ClariPet" };
+
+/**
+ * How a page looks when its link is shared on WhatsApp, Instagram and others.
+ *
+ * A page's own `openGraph` replaces the layout's completely, so the shop name
+ * and a picture have to be given every time. Title and description are left
+ * out on purpose: Next takes them from the page itself.
+ */
+export function sharePreview(
+  path: string,
+  picture: { url: string; alt: string } = SHOP_PICTURE,
+): Pick<Metadata, "openGraph" | "twitter"> {
+  return {
+    openGraph: { url: path, type: "website", siteName: "ClariPet", locale: "id_ID", images: [picture] },
+    twitter: { card: "summary_large_image" },
+  };
+}
+
 /**
  * `Offer.priceValidUntil` is required for Google product rich results, but
  * ClariPet prices have no real expiry. Emitting a rolling one-year horizon
@@ -62,9 +84,9 @@ export function rollingPriceValidUntil(from: Date = new Date()): string {
  */
 export function jsonLdScript(data: unknown): string {
   return JSON.stringify(data)
-    .replace(/</g, "\u003c")
-    .replace(/>/g, "\u003e")
-    .replace(/&/g, "\u0026")
-    .replace(/\u2028/g, "\u2028")
-    .replace(/\u2029/g, "\u2029");
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
 }

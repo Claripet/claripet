@@ -1,4 +1,5 @@
 ﻿import type { Metadata } from "next";
+import { sharePreview } from "@/lib/seo";
 import { LegalView } from "@/components/legal/LegalView";
 
 export const metadata: Metadata = {
@@ -7,6 +8,7 @@ export const metadata: Metadata = {
   description:
     "Syarat pengembalian produk ClariPet, kondisi yang dapat direfund, dan cara mengajukan klaim jika pesanan bermasalah.",
   alternates: { canonical: "/returns" },
+  ...sharePreview("/returns"),
 };
 
 export default function ReturnsPage() {

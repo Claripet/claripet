@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { sharePreview } from "@/lib/seo";
 import { ReviewsView } from "@/components/reviews/ReviewsView";
 import { getReviews } from "@/lib/data";
 
@@ -11,19 +12,7 @@ export const metadata: Metadata = {
   description:
     "Real stories, ratings, and before & after results from ClariPet pet parents.",
   alternates: { canonical: "/reviews" },
-  openGraph: {
-    title: "ClariPet Reviews & Ratings",
-    description:
-      "Real stories, ratings, and before & after results from ClariPet pet parents.",
-    url: "/reviews",
-    type: "website",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "ClariPet Reviews & Ratings",
-    description:
-      "Real stories, ratings, and before & after results from ClariPet pet parents.",
-  },
+  ...sharePreview("/reviews"),
 };
 
 export default async function ReviewsPage() {

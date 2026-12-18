@@ -4,7 +4,7 @@ import { PRODUCTS } from "@/data/products";
 import { getAllProducts, getProductBySlug, getReviewsByProductSlug } from "@/lib/data";
 import { ProductView } from "@/components/product/ProductView";
 import { SITE_URL } from "@/lib/site";
-import { metaDescription, rollingPriceValidUntil, jsonLdScript } from "@/lib/seo";
+import { metaDescription, rollingPriceValidUntil, jsonLdScript, sharePreview } from "@/lib/seo";
 import { hasPriceRange, priceRange } from "@/lib/pricing";
 
 // Prerendered at build, refreshed in the background every 5 minutes so price
@@ -23,34 +23,17 @@ export async function generateMetadata({
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) return {};
-  const ogImage = product.images?.[0]?.url
-    ? [
-        {
-          url: product.images[0].url,
-          alt: product.images[0].alt ?? product.name,
-        },
-      ]
-    : undefined;
+  const photo = product.images?.[0];
   // `product.short` is body copy — 200-330 chars in practice, which Google cuts
   // off mid-sentence. Trim it for the head; the full text still renders on page.
-  const snippet = metaDescription(product.short);
-
   return {
     title: product.name,
-    description: snippet,
+    description: metaDescription(product.short),
     alternates: { canonical: `/product/${product.slug}` },
-    openGraph: {
-      title: product.name,
-      description: snippet,
-      url: `/product/${product.slug}`,
-      type: "website",
-      ...(ogImage && { images: ogImage }),
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: product.name,
-      description: snippet,
-    },
+    ...sharePreview(
+      `/product/${product.slug}`,
+      photo?.url ? { url: photo.url, alt: photo.alt ?? product.name } : undefined,
+    ),
   };
 }
 

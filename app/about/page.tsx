@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { sharePreview } from "@/lib/seo";
 import Link from "next/link";
 import Image from "next/image";
 import { Icon } from "@/components/icons";
@@ -9,6 +10,7 @@ export const metadata: Metadata = {
   description:
     "Merawat hewan peliharaan adalah perjalanan yang penuh cinta, tantangan, dan momen-momen kecil. ClariPet hadir untuk membuat perjalanan itu lebih mudah.",
   alternates: { canonical: "/about" },
+  ...sharePreview("/about"),
 };
 
 const PROMISE = [
