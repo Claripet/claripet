@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { SITE_URL } from "@/lib/site";
 
 /**
  * Supabase client for the requests that send a customer a link by email
@@ -15,4 +16,14 @@ export function createEmailLinkClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "",
     { auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } },
   );
+}
+
+/**
+ * Where those links land, and go on to `next` from there.
+ *
+ * Always the shop's own address. Supabase also allows http://localhost:3000,
+ * so a host wrongly taken from the request would be mailed out unnoticed.
+ */
+export function emailLinkTarget(next = "/"): string {
+  return `${SITE_URL}/auth/confirm?next=${encodeURIComponent(next)}`;
 }

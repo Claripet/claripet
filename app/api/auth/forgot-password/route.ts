@@ -1,4 +1,4 @@
-import { createEmailLinkClient } from "@/lib/supabase/emailLinks";
+import { createEmailLinkClient, emailLinkTarget } from "@/lib/supabase/emailLinks";
 import { getClientIp } from "@/lib/helpers/clientIp";
 import { forgotPasswordSchema } from "@/lib/validators/auth";
 import { ok, error } from "@/lib/helpers/response";
@@ -30,11 +30,11 @@ export const POST = withErrorHandling(async (req: Request) => {
     return error("Pemeriksaan keamanan gagal. Silakan coba lagi.", 400);
   }
 
-  const redirectTo = `${new URL(req.url).origin}/auth/confirm?next=%2Freset-password`;
-
   // A failure is logged but not shown: it would let a caller find out which
   // emails are registered. The page says "if an account exists..." either way.
-  const { error: authError } = await createEmailLinkClient().auth.resetPasswordForEmail(email, { redirectTo });
+  const { error: authError } = await createEmailLinkClient().auth.resetPasswordForEmail(email, {
+    redirectTo: emailLinkTarget("/reset-password"),
+  });
   if (authError) safeLog.error("Password reset email not sent", authError);
 
   return ok({ message: "If an account exists, a reset link has been sent." });

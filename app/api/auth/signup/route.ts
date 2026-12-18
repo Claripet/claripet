@@ -1,4 +1,4 @@
-import { createEmailLinkClient } from "@/lib/supabase/emailLinks";
+import { createEmailLinkClient, emailLinkTarget } from "@/lib/supabase/emailLinks";
 import { getClientIp } from "@/lib/helpers/clientIp";
 import { signupSchema } from "@/lib/validators/auth";
 import { ok, error } from "@/lib/helpers/response";
@@ -28,9 +28,9 @@ export const POST = withErrorHandling(async (req: Request) => {
     password,
     options: {
       data: { full_name },
-      // The page that finishes signing in. Without this Supabase sends the
-      // customer to the home page, which cannot.
-      emailRedirectTo: `${new URL(req.url).origin}/auth/confirm`,
+      // Without this Supabase sends the customer to the home page, which
+      // cannot finish signing them in.
+      emailRedirectTo: emailLinkTarget(),
     },
   });
 

@@ -5,18 +5,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * handlers with a pretend Supabase.
  */
 
-const { auth, linkClientOptions, rateLimit, inserted } = vi.hoisted(() => ({
-  auth: {
-    signInWithPassword: vi.fn(),
-    signUp: vi.fn(),
-    resetPasswordForEmail: vi.fn(),
-    exchangeCodeForSession: vi.fn(),
-    verifyOtp: vi.fn(),
-  },
-  linkClientOptions: [] as { auth?: { flowType?: string } }[],
-  rateLimit: vi.fn(),
-  inserted: [] as { table: string; row: unknown }[],
-}));
+const { auth, linkClientOptions, rateLimit, inserted } = vi.hoisted(() => {
+  process.env.NEXT_PUBLIC_SITE_URL = "https://claripetcare.com";
+  return {
+    auth: {
+      signInWithPassword: vi.fn(),
+      signUp: vi.fn(),
+      resetPasswordForEmail: vi.fn(),
+      exchangeCodeForSession: vi.fn(),
+      verifyOtp: vi.fn(),
+    },
+    linkClientOptions: [] as { auth?: { flowType?: string } }[],
+    rateLimit: vi.fn(),
+    inserted: [] as { table: string; row: unknown }[],
+  };
+});
 
 vi.mock("@supabase/supabase-js", () => ({
   createClient: (_url: string, _key: string, options: { auth?: { flowType?: string } }) => {
@@ -116,11 +119,14 @@ describe("links in our emails", () => {
   it("work in another browser and after five minutes: no PKCE, and they land on /auth/confirm", async () => {
     auth.signUp.mockResolvedValue({ data: { user: { id: "1" } }, error: null });
     auth.resetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
-    await signup(post("/api/auth/signup", { email: "budi@example.com", password: "rahasia123", full_name: "Budi" }));
-    await forgotPassword(post("/api/auth/forgot-password", { email: "budi@example.com" }));
+    // The server may see itself under an internal address; the email must not.
+    const internal = (path: string, body: unknown) =>
+      new Request(`http://localhost:3000${path}`, { method: "POST", body: JSON.stringify(body) });
+    await signup(internal("/api/auth/signup", { email: "budi@example.com", password: "rahasia123", full_name: "Budi" }));
+    await forgotPassword(internal("/api/auth/forgot-password", { email: "budi@example.com" }));
 
     expect(linkClientOptions.map((o) => o.auth?.flowType)).toEqual(["implicit", "implicit"]);
-    expect(auth.signUp.mock.calls[0][0].options.emailRedirectTo).toBe(`${SITE}/auth/confirm`);
+    expect(auth.signUp.mock.calls[0][0].options.emailRedirectTo).toBe(`${SITE}/auth/confirm?next=%2F`);
     expect(auth.resetPasswordForEmail.mock.calls[0][1].redirectTo).toBe(`${SITE}/auth/confirm?next=%2Freset-password`);
   });
 
