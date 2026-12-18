@@ -17,6 +17,7 @@ import { ID_PROVINCES, citiesForProvince } from "@/data/idRegions";
 import { AreaPicker, type Area } from "@/components/shipping/AreaPicker";
 import { LocationPicker, type LatLng } from "@/components/shipping/LocationPicker";
 import { SNAP_SCRIPT_URL, SNAP_CLIENT_KEY, fetchSnapToken, openSnap } from "@/components/payment/snap";
+import { errorText, isConnectionError } from "@/lib/errorText";
 
 type ShippingRate = {
   courierCode: string;
@@ -144,8 +145,12 @@ export function CheckoutView({ googleMapsKey = null }: { googleMapsKey?: string 
       const token = await fetchSnapToken(orderId);
       await openSnap(token);
       router.push(`/account/orders/${orderId}`);
-    } catch (err: any) {
-      const msg = err?.message || "Terdapat kesalahan. Silakan coba lagi.";
+    } catch (err) {
+      // Without an answer the order may still have been created.
+      const msg =
+        !orderId && isConnectionError(err)
+          ? "Koneksi terputus. Cek My Orders dulu, pesanan Anda mungkin sudah masuk."
+          : errorText(err, "Terdapat kesalahan. Silakan coba lagi.");
       cart.showToastMsg(msg, "error");
       if (orderId) router.push(`/account/orders/${orderId}`);
       else setSubmitError(msg);
@@ -347,7 +352,7 @@ export function CheckoutView({ googleMapsKey = null }: { googleMapsKey?: string 
       void persistAddressToProfile();
     } catch (err) {
       resetShipping();
-      setShippingError(err instanceof Error ? err.message : "Gagal menghitung ongkir");
+      setShippingError(errorText(err, "Gagal menghitung ongkir"));
     } finally {
       setShippingLoading(false);
     }

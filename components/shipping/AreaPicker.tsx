@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
+import { errorText } from "@/lib/errorText";
 
 export type Area = { id: string; label: string; postalCode?: string };
 
@@ -59,7 +60,7 @@ export function AreaPicker({
       } catch (err) {
         if ((err as Error).name === "AbortError") return;
         setResults([]);
-        setFetchError(err instanceof Error ? err.message : "Gagal mencari kecamatan");
+        setFetchError(errorText(err, "Gagal mencari kecamatan"));
         setOpen(true);
       } finally {
         setLoading(false);

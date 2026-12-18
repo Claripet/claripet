@@ -6,6 +6,7 @@ import { Icon } from "@/components/icons";
 import { BannerDecor } from "@/components/BannerDecor";
 import { BOT_CHECK_PENDING, useTurnstile } from "@/components/auth/Turnstile";
 import { SOCIAL_LINKS } from "@/lib/social";
+import { errorText } from "@/lib/errorText";
 
 const WHATSAPP = "62881080963188";
 const WHATSAPP_DISPLAY = "0881.0809.63188";
@@ -249,7 +250,7 @@ export function ContactView() {
                   form.reset();
                   setSubject("");
                 } catch (err) {
-                  setSubmitError(err instanceof Error ? err.message : "Gagal mengirim pesan.");
+                  setSubmitError(errorText(err, "Gagal mengirim pesan."));
                 } finally {
                   botCheck.renew();
                   setSending(false);

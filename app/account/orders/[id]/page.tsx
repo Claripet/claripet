@@ -9,6 +9,7 @@ import { PageHead } from "@/components/PageHead";
 import { formatPrice } from "@/lib/format";
 import { courierName } from "@/lib/orderStatus";
 import { SNAP_SCRIPT_URL, SNAP_CLIENT_KEY, fetchSnapToken, openSnap } from "@/components/payment/snap";
+import { errorText } from "@/lib/errorText";
 
 interface OrderItem {
   id: string;
@@ -101,7 +102,7 @@ export default function OrderDetailPage() {
       await openSnap(token);
       await load();
     } catch (err) {
-      setPayError(err instanceof Error ? err.message : "Gagal membuka pembayaran.");
+      setPayError(errorText(err, "Gagal membuka pembayaran."));
     } finally {
       setPaying(false);
     }

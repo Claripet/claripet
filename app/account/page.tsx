@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { authMessage } from "@/lib/authMessages";
 import { createClient } from "@/lib/supabase/client";
 import { Icon } from "@/components/icons";
 import { AccountShell } from "@/components/account/AccountShell";
@@ -199,8 +200,8 @@ function PasswordSection() {
     e.preventDefault();
     setBanner(null);
 
-    if (newPassword.length < 6) {
-      setBanner({ type: "error", text: "Kata sandi baru minimal harus 6 karakter." });
+    if (newPassword.length < 8) {
+      setBanner({ type: "error", text: "Kata sandi baru minimal harus 8 karakter." });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -218,7 +219,13 @@ function PasswordSection() {
     });
 
     if (verifyError) {
-      setBanner({ type: "error", text: "Kata sandi saat ini salah." });
+      setBanner({
+        type: "error",
+        text:
+          verifyError.code === "invalid_credentials"
+            ? "Kata sandi saat ini salah. Kalau Anda biasa masuk dengan Google, buat kata sandi dulu lewat halaman Lupa Kata Sandi."
+            : authMessage(verifyError.code, "Kata sandi gagal diubah. Silakan coba lagi."),
+      });
       setSaving(false);
       return;
     }
@@ -228,7 +235,10 @@ function PasswordSection() {
     });
 
     if (updateError) {
-      setBanner({ type: "error", text: updateError.message });
+      setBanner({
+        type: "error",
+        text: authMessage(updateError.code, "Kata sandi gagal diubah. Silakan coba lagi."),
+      });
     } else {
       setBanner({ type: "success", text: "Kata sandi berhasil diubah." });
       setCurrentPassword("");
@@ -269,7 +279,7 @@ function PasswordSection() {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               autoComplete="new-password"
-              minLength={6}
+              minLength={8}
               required
             />
           </div>
@@ -280,7 +290,7 @@ function PasswordSection() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               autoComplete="new-password"
-              minLength={6}
+              minLength={8}
               required
             />
           </div>
