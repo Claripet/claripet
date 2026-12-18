@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { isInAppBrowser } from "@/lib/inAppBrowser";
 
 /** Google "G" multicolor logo as inline SVG. */
 function GoogleMark() {
@@ -58,6 +59,12 @@ export function GoogleButton({
   }, []);
 
   const handleClick = async () => {
+    if (isInAppBrowser(navigator.userAgent)) {
+      setError(
+        "Google tidak mengizinkan login dari dalam aplikasi seperti Instagram atau TikTok. Ketuk menu titik tiga di pojok layar dan buka di browser, atau pakai email di bawah ini.",
+      );
+      return;
+    }
     setError(null);
     setLoading(true);
 
