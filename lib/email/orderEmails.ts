@@ -67,12 +67,22 @@ export function escapeHtml(s: string): string {
     .replace(/'/g, "&#39;");
 }
 
+/**
+ * The estimate with its unit. Biteship orders store "1-2 hari" or "3 jam";
+ * orders from before that stored only "1-2".
+ */
+function etdText(etd: string | null): string {
+  if (!etd) return "";
+  return /[a-z]/i.test(etd) ? etd : `${etd} hari`;
+}
+
 export function buildOrderEmail(kind: OrderEmailKind, order: OrderEmailData, customerName: string) {
   const no = shortOrderNo(order.id);
   const link = `${SITE_URL}/account/orders/${order.id}`;
   const courier = order.courier_code
     ? `${courierName(order.courier_code)}${order.courier_service ? ` ${order.courier_service}` : ""}`
     : "";
+  const etd = etdText(order.shipping_etd);
   const a = order.shipping_address ?? {};
   const addressLines = [
     a.full_name,
@@ -110,7 +120,7 @@ export function buildOrderEmail(kind: OrderEmailKind, order: OrderEmailData, cus
     `Total: ${rupiah(order.total)}`,
     "",
     ...(kind === "paid" && courier
-      ? [`Pengiriman: ${courier}${order.shipping_etd ? ` (estimasi ${order.shipping_etd} hari)` : ""}`]
+      ? [`Pengiriman: ${courier}${etd ? ` (estimasi ${etd})` : ""}`]
       : []),
     "Dikirim ke:",
     ...addressLines,
@@ -156,7 +166,7 @@ export function buildOrderEmail(kind: OrderEmailKind, order: OrderEmailData, cus
       </table>
       ${
         kind === "paid" && courier
-          ? `<p style="margin:16px 0 0;font-size:14px">Pengiriman: ${e(courier)}${order.shipping_etd ? ` (estimasi ${e(order.shipping_etd)} hari)` : ""}</p>`
+          ? `<p style="margin:16px 0 0;font-size:14px">Pengiriman: ${e(courier)}${etd ? ` (estimasi ${e(etd)})` : ""}</p>`
           : ""
       }
       <p style="margin:16px 0 4px;font-size:12px;color:#6b6b6b;text-transform:uppercase;letter-spacing:.06em">Dikirim ke</p>
@@ -259,13 +269,20 @@ async function sendOrderEmailNow(orderId: string, kind: OrderEmailKind): Promise
 
   const { data: userData, error: userError } = await supabase.auth.admin.getUserById(claimed.user_id);
   const to = userData?.user?.email;
+  const addr = (claimed.shipping_address ?? {}) as Record<string, string | undefined>;
+  const customerName = addr.full_name || (userData?.user?.user_metadata?.full_name as string | undefined) || "Pelanggan ClariPet";
+
+  // First, and on its own: the shop has to hear about a paid order even when
+  // the customer's email is missing or bounces.
+  if (kind === "paid") {
+    await notifyStoreOfPaidOrder(binding, claimed as unknown as OrderEmailData & { id: string }, customerName);
+  }
+
   if (userError || !to) {
     console.error(`[order-email] no email address for order ${orderId}`, userError);
     return;
   }
 
-  const addr = (claimed.shipping_address ?? {}) as Record<string, string | undefined>;
-  const customerName = addr.full_name || (userData.user.user_metadata?.full_name as string | undefined) || "Pelanggan ClariPet";
   const { subject, html, text } = buildOrderEmail(kind, claimed as unknown as OrderEmailData, customerName);
 
   try {
@@ -273,12 +290,6 @@ async function sendOrderEmailNow(orderId: string, kind: OrderEmailKind): Promise
   } catch (err) {
     console.error(`[order-email] send failed for ${orderId} (${kind})`, err);
     await supabase.from("orders").update({ [claimColumn]: null }).eq("id", orderId);
-    return;
-  }
-
-  // The claim above makes this run once per order, together with the customer email.
-  if (kind === "paid") {
-    await notifyStoreOfPaidOrder(binding, claimed as unknown as OrderEmailData & { id: string }, customerName);
   }
 }
 

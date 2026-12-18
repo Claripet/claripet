@@ -7,6 +7,8 @@ import { loadCartTotals } from "@/lib/cartTotals";
 import { rateLimit } from "@/lib/helpers/rateLimit";
 import { shippingQuoteSchema } from "@/lib/validators/shipping";
 import { createClient } from "@/lib/supabase/server";
+import { BiteshipError } from "@/lib/biteship";
+import { safeLog } from "@/lib/helpers/safeLog";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +50,11 @@ export const POST = withErrorHandling(async (req: Request) => {
     return ok({ rates, weightGrams: totals.weightGrams });
   } catch (err) {
     if (err instanceof LookupRefusedError) return error(err.message, err.status);
+    if (err instanceof BiteshipError) {
+      // Empty balance, wrong key, courier down: for the shop to read, not the customer.
+      safeLog.error("Biteship rates failed", err);
+      return error("Ongkir sedang tidak bisa dihitung. Coba lagi sebentar lagi, atau hubungi kami via WhatsApp.", 502);
+    }
     return error(err instanceof Error ? err.message : "Gagal menghitung ongkir", 502);
   }
 });

@@ -11,7 +11,7 @@ export const GET = withErrorHandling(
 
     const { data, error: dbError } = await supabase
       .from("products")
-      .select("*, category:categories(*), sizes:product_sizes(*)")
+      .select("*, category:categories(*), sizes:product_sizes(*), images:product_images(url, alt, sort_order)")
       .eq("slug", slug)
       .eq("status", "active")
       .single();

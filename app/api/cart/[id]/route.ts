@@ -26,7 +26,7 @@ export const PATCH = withErrorHandling(
 
     const stock = (item.size as any)?.stock ?? 0;
     if (qty > stock) {
-      return error(`Only ${stock} in stock`, 400);
+      return error(`Stok tinggal ${stock}`, 400);
     }
 
     const { data, error: dbError } = await supabase

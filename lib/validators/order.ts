@@ -33,6 +33,9 @@ export const createOrderSchema = z.object({
   // order stores it so the admin knows which courier to ship with.
   courier_code: z.string().min(1, "Pilih kurir pengiriman").max(50),
   courier_service_code: z.string().max(50).optional(),
+  // The items total on the customer's screen. Never used as a price: the
+  // order is refused when it is not what the server is about to bill.
+  subtotal: z.number().int().min(0).optional(),
 });
 
 // Admin PATCH: change status, set/correct the resi, or both.

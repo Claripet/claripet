@@ -39,6 +39,14 @@ describe("order emails", () => {
     expect(m.text).not.toContain("JP1234567890");
   });
 
+  it("writes the delivery estimate once, whether or not the unit is stored with it", () => {
+    for (const [etd, shown] of [["1-2 hari", "(estimasi 1-2 hari)"], ["3 jam", "(estimasi 3 jam)"], ["2-3", "(estimasi 2-3 hari)"]]) {
+      const m = buildOrderEmail("paid", { ...order, shipping_etd: etd }, "Budi");
+      expect(m.text).toContain(shown);
+      expect(m.html).toContain(shown);
+    }
+  });
+
   it("puts the resi in the shipped email", () => {
     const m = buildOrderEmail("shipped", order, "Budi");
     expect(m.subject).toBe("Pesanan #3F2A9C1E sudah dikirim");

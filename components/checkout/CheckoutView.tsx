@@ -118,12 +118,18 @@ export function CheckoutView({ googleMapsKey = null }: { googleMapsKey?: string 
           },
           courier_code: selectedRate.courierCode,
           courier_service_code: selectedRate.courierServiceCode,
+          subtotal: cart.subtotal,
           notes: form.note.trim() || undefined,
         }),
       });
       const orderData = await orderRes.json();
       if (!orderData.success) {
-        if (orderRes.status === 409) resetShipping();
+        // The cart, a price, the stock or the courier changed: show the
+        // current figures before asking for money again.
+        if (orderRes.status === 409) {
+          resetShipping();
+          void cart.refresh();
+        }
         throw new Error(orderData.error || "Gagal membuat pesanan");
       }
       orderId = orderData.data.id as string;
@@ -705,7 +711,6 @@ function CourierLogo({ code, name }: { code: string; name: string }) {
   const file: Record<string, string> = {
     jne: "/couriers/jne.png",
     jnt: "/couriers/jnt.png",
-    sicepat: "/couriers/sicepat.png",
   };
   const src = file[code];
   if (code === "grab") {

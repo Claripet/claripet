@@ -54,7 +54,22 @@ export const GET = withErrorHandling(async (req: NextRequest) => {
   });
 });
 
-// POST /api/orders — create order from cart
+const CART_CHANGED = "Harga, stok, atau isi keranjang berubah. Cek lagi totalnya sebelum membayar.";
+
+/** What the customer should read when create_order_from_cart refuses, or null if it simply failed. */
+function refusalMessage(raw: string | undefined): string | null {
+  if (raw?.includes("CART_EMPTY")) return "Keranjang kosong";
+  if (raw?.includes("CART_CHANGED")) return CART_CHANGED;
+  const stock = raw?.match(/INSUFFICIENT_STOCK: (.+) \((\d+) available/);
+  if (!stock) return null;
+  const [, name, left] = stock;
+  return left === "0"
+    ? `${name} baru saja habis. Hapus dari keranjang untuk lanjut.`
+    : `Stok ${name} tinggal ${left}. Kurangi jumlahnya di keranjang untuk lanjut.`;
+}
+
+// POST /api/orders — create order from cart. 409 means the cart, a price, the
+// stock or the courier is no longer what the customer was looking at.
 export const POST = withErrorHandling(async (req: Request) => {
   const user = await requireUser();
 
@@ -100,7 +115,11 @@ export const POST = withErrorHandling(async (req: Request) => {
   // same rows, so the two cannot disagree about item prices.
   const totals = await loadCartTotals(supabase, user.id);
   if (totals.itemCount === 0) {
-    return error("Keranjang kosong", 400);
+    return error("Keranjang kosong", 409);
+  }
+  // The customer must be billed the total they saw.
+  if (input.subtotal !== undefined && input.subtotal !== totals.subtotal) {
+    return error(CART_CHANGED, 409);
   }
 
   let shippingQuote: ShippingRate | null;
@@ -142,16 +161,15 @@ export const POST = withErrorHandling(async (req: Request) => {
       p_shipping_weight_grams: totals.weightGrams,
       p_payment_method: input.payment_method ?? null,
       p_notes: input.notes ? stripDangerousMarkup(input.notes) : null,
+      // Free shipping was decided on this subtotal; the database refuses if
+      // the cart was edited since.
+      p_expected_subtotal: totals.subtotal,
     },
   );
 
   if (rpcError) {
-    if (rpcError.message?.includes("CART_EMPTY")) {
-      return error("Keranjang kosong", 400);
-    }
-    if (rpcError.message?.includes("INSUFFICIENT_STOCK")) {
-      return error(rpcError.message, 400);
-    }
+    const refusal = refusalMessage(rpcError.message);
+    if (refusal) return error(refusal, 409);
     safeLog.error("Order Creation RPC Error", rpcError);
     return error("Gagal membuat pesanan", 500);
   }

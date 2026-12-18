@@ -26,6 +26,8 @@ interface CartContextValue {
   updateQty: (slug: string, size: string, qty: number) => void;
   remove: (slug: string, size: string) => void;
   clear: () => void;
+  /** Reload the cart, prices and stock from the server. */
+  refresh: () => Promise<void>;
   showToastMsg: (msg: string, tone?: ToastTone) => void;
 }
 
@@ -36,7 +38,8 @@ const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "claripet_cart";
 
 // Seed the product cache with the bundled static products so they resolve
-// instantly; DB-only products (e.g. added via admin) are fetched on demand.
+// instantly. Only a placeholder: their prices are the ones from the last deploy
+// and they carry no stock, so everything in the cart is reloaded from the DB.
 const seedProducts = (): Record<string, Product> => {
   const map: Record<string, Product> = {};
   for (const p of PRODUCTS) map[p.slug] = p;
@@ -61,6 +64,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Record<string, Product>>(seedProducts);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mergedRef = useRef(false);
+  // Slugs whose details came from the DB rather than the bundled seed
+  const liveSlugs = useRef(new Set<string>());
   // Tracks slugs currently being fetched to avoid duplicate requests
   const fetchingRef = useRef(new Set<string>());
   // Maps `${slug}|${size}` to the DB cart_items id so updates don't refetch the cart
@@ -68,24 +73,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const itemKey = (slug: string, size: string) => `${slug}|${size}`;
 
-  // Fetch a single product from the DB API and cache it. Used for slugs that
-  // aren't in the static seed (e.g. products created via the admin dashboard).
+  // Load a product's current price and stock from the DB, once per slug. Falls
+  // back to whatever is cached already when that fails.
   const ensureProduct = useCallback(
     async (slug: string): Promise<Product | undefined> => {
       if (!slug) return undefined;
-      if (products[slug]) return products[slug];
-      if (fetchingRef.current.has(slug)) return undefined;
+      const cached = products[slug];
+      if (liveSlugs.current.has(slug) || fetchingRef.current.has(slug)) return cached;
       fetchingRef.current.add(slug);
       try {
         const res = await fetch(`/api/products/${slug}`);
-        if (!res.ok) return undefined;
+        if (!res.ok) return cached;
         const json = await res.json();
-        if (!json.success || !json.data) return undefined;
+        if (!json.success || !json.data) return cached;
         const product = mapDBProductToProduct(json.data);
-        setProducts((prev) => ({ ...prev, [product.slug]: product }));
+        if (!product.images?.length) product.images = cached?.images;
+        liveSlugs.current.add(slug);
+        setProducts((prev) => ({ ...prev, [slug]: product }));
         return product;
       } catch {
-        return undefined;
+        return cached;
       } finally {
         fetchingRef.current.delete(slug);
       }
@@ -111,15 +118,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [items, hydrated, user]);
 
-  // Resolve product details for any cart item whose product isn't cached yet
-  // (e.g. a DB-only product restored from localStorage or the server cart).
+  // Everything in the cart is shown, and paid, at its current price.
   useEffect(() => {
-    for (const item of items) {
-      if (item.slug && !products[item.slug]) {
-        void ensureProduct(item.slug);
-      }
-    }
-  }, [items, products, ensureProduct]);
+    for (const item of items) void ensureProduct(item.slug);
+  }, [items, ensureProduct]);
 
   // Fetch DB cart helper
   const fetchServerCart = useCallback(async () => {
@@ -140,6 +142,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
       /* ignore */
     }
   }, []);
+
+  const refresh = useCallback(async () => {
+    liveSlugs.current.clear();
+    await fetchServerCart();
+  }, [fetchServerCart]);
 
   // Resolve a DB cart item id from the local map, refetching once as fallback
   const resolveServerId = useCallback(
@@ -379,7 +386,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   return (
     <CartContext.Provider
-      value={{ items, detailed, count, subtotal, toast, toastTone, lastAdded, dismissLastAdded, add, updateQty, remove, clear, showToastMsg }}
+      value={{ items, detailed, count, subtotal, toast, toastTone, lastAdded, dismissLastAdded, add, updateQty, remove, clear, refresh, showToastMsg }}
     >
       {children}
     </CartContext.Provider>
